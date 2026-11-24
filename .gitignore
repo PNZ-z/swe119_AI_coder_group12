@@ -1,0 +1,37 @@
+# Local agent instructions
+AGENTS.md
+
+# Credentials and local environment configuration
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+.uv-cache/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage and build output
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+build/
+dist/
+*.egg-info/
+
+# Generated tasks, applications, and execution logs
+artifacts/
+*.log
+
+# Local editor and operating system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini

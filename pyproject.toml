@@ -1,0 +1,26 @@
+# Peining Zhang, peiniz1@uci.edu
+[project]
+name = "swe119-ai-coder-group12"
+version = "0.1.0"
+description = "Multi-agent Python application generation and testing through MCP."
+readme = "README.md"
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "google-genai>=1,<2",
+    "httpx>=0.28,<1",
+    "mcp>=1.12,<2",
+    "pydantic>=2,<3",
+    "python-dotenv>=1,<2",
+    "python-multipart>=0.0.20,<1",
+    "uvicorn>=0.30,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "pytest-asyncio>=1,<2",
+]
+
+[tool.uv]
+package = false
