@@ -18,11 +18,11 @@ class DemoRequirements:
     async def analyze(self, context: OperationContext, description: str) -> Requirements:
         """Expose the submitted text and label the fixture assumption."""
         return Requirements(
-            title="Demo CLI", summary=description,
+            title="Demo Web App", summary=description,
             assumptions=["Demo fixture only; the description has not been analyzed."],
             requirements=[Requirement(
-                id="REQ-001", description="Print a demo greeting.",
-                acceptance_criteria=["The CLI prints Demo only."],
+                id="REQ-001", description="Show a demo greeting in a browser page.",
+                acceptance_criteria=["GET / displays Demo only."],
             )],
         )
 
@@ -36,10 +36,28 @@ class DemoGeneration:
         """Return one fixed Python file for preview."""
         return FileBundle(
             files=[ProjectFile(
-                path="main.py",
-                content="# Peining Zhang, peiniz1@uci.edu\nprint('Demo only')\n",
+                path="app.py",
+                content=(
+                    "from pathlib import Path\nfrom fastapi import FastAPI\n"
+                    "from fastapi.responses import HTMLResponse\n\n"
+                    "def create_app():\n"
+                    "    app = FastAPI()\n"
+                    "    @app.get('/', response_class=HTMLResponse)\n"
+                    "    def home():\n"
+                    "        return Path(__file__).with_name('index.html').read_text(encoding='utf-8')\n"
+                    "    return app\n\napp = create_app()\n"
+                ),
+            ), ProjectFile(
+                path="index.html", content="<!doctype html><html lang='en'><title>Demo</title><h1>Demo only</h1></html>",
+            ), ProjectFile(
+                path="requirements.txt", content="fastapi\nuvicorn\nhttpx\npytest\n",
+            ), ProjectFile(
+                path="README.md", content="# Demo Web App\n\nRun `uvicorn app:app --port 8090`. Test with `python run_tests.py`.\n",
+            ), ProjectFile(
+                path="run_tests.py",
+                content="import subprocess\nimport sys\nsys.exit(subprocess.call([sys.executable, '-m', 'pytest', 'tests']))\n",
             )],
-            mappings=[RequirementMapping(requirement_id="REQ-001", paths=["main.py"])],
+            mappings=[RequirementMapping(requirement_id="REQ-001", paths=["app.py", "index.html"])],
         )
 
     async def repair_code(
@@ -61,15 +79,14 @@ class DemoTesting:
         return FileBundle(
             files=[ProjectFile(
                 path="tests/test_demo.py",
-                content=("# Peining Zhang, peiniz1@uci.edu\n"
-                         "# Demo fixture; not executed by this backend.\n"
-                         "import subprocess\nimport sys\n\n"
+                content=("# Demo fixture; not executed by this backend.\n"
+                         "import asyncio\nimport httpx\nfrom app import create_app\n\n"
                          "def test_demo():\n"
-                         "    result = subprocess.run(\n"
-                         "        [sys.executable, 'main.py'], capture_output=True,\n"
-                         "        text=True, check=True,\n"
-                         "    )\n"
-                         "    assert result.stdout.strip() == 'Demo only'\n"),
+                         "    async def check():\n"
+                         "        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app()), base_url='http://demo') as client:\n"
+                         "            response = await client.get('/')\n"
+                         "            assert response.status_code == 200 and 'Demo only' in response.text\n"
+                         "    asyncio.run(check())\n"),
             )],
             mappings=[RequirementMapping(
                 requirement_id="REQ-001", paths=["tests/test_demo.py"],

@@ -16,41 +16,95 @@ from ai_coder.shared.mcp_contracts import FileResponse, RunTestsResponse
 from ai_coder.shared.mcp_server import create_mcp_app
 from ai_coder.shared.schemas import TestRunReport
 
-HEADER = "# Peining Zhang, peiniz1@uci.edu\n"
-TEST_CODE = HEADER + (
-    "import runpy\nimport pytest\n\n"
-    "@pytest.mark.parametrize('a', range(10))\n"
-    "def test_add(a):\n"
-    "    add = runpy.run_path('main.py')['add']\n"
-    "    assert add(a, 1) == a + 1\n"
-)
+APP_CODE = """from pathlib import Path
+from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
+
+def create_app():
+    app = FastAPI()
+
+    @app.get('/', response_class=HTMLResponse)
+    def home():
+        return Path(__file__).with_name('index.html').read_text(encoding='utf-8')
+
+    @app.get('/api/add')
+    def add(a: int, b: int):
+        return {'result': a - b}
+
+    return app
+
+app = create_app()
+"""
+
+PAGE = """<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Addition Demo</title>
+<h1>Add two integers</h1>
+<form id="calculator">
+  <input name="a" type="number" step="1" required aria-label="First integer">
+  <input name="b" type="number" step="1" required aria-label="Second integer">
+  <button>Add</button>
+</form>
+<p id="result" aria-live="polite"></p>
+<script>
+document.querySelector('form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const response = await fetch('/api/add?' + new URLSearchParams(new FormData(event.target)));
+  const data = await response.json();
+  document.querySelector('#result').textContent = response.ok ? data.result : 'Enter two integers.';
+});
+</script>
+</html>
+"""
+
+TEST_CODE = """import asyncio
+import httpx
+import pytest
+from app import create_app
+
+def get(path, params=None):
+    async def request():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_app()), base_url='http://demo',
+        ) as client:
+            return await client.get(path, params=params)
+    return asyncio.run(request())
+
+def test_page():
+    response = get('/')
+    assert response.status_code == 200
+    assert '<form' in response.text and '/api/add' in response.text
+
+@pytest.mark.parametrize('a,b,expected', [(1, 2, 3), (-2, 4, 2), (0, 0, 0), (3, -5, -2), (1000000, 1, 1000001)])
+def test_add(a, b, expected):
+    response = get('/api/add', {'a': a, 'b': b})
+    assert response.status_code == 200
+    assert response.json()['result'] == expected
+
+@pytest.mark.parametrize('params', [{'a': 'wrong', 'b': 1}, {'a': 1}, {'b': 2}, {}])
+def test_invalid_inputs(params):
+    assert get('/api/add', params).status_code == 422
+"""
 
 
 def application_bundle(repaired=False):
-    """Provide a known CLI with an intentional bug that repair can fix."""
-    operator = "+" if repaired else "-"
+    """Provide a one-page FastAPI demo with an intentional arithmetic bug."""
     return {"files": [
-        {"path": "main.py", "content": HEADER + (
-            f"def add(a, b):\n    return a {operator} b\n\n"
-            "if __name__ == '__main__':\n"
-            "    import argparse\n"
-            "    parser = argparse.ArgumentParser()\n"
-            "    parser.add_argument('a', type=int)\n"
-            "    parser.add_argument('b', type=int)\n"
-            "    args = parser.parse_args()\n"
-            "    print(add(args.a, args.b))\n"
-        )},
-        {"path": "requirements.txt", "content": "pytest>=8,<10\n"},
-        {"path": "run_tests.py", "content": HEADER + (
+        {"path": "app.py", "content": APP_CODE.replace("a - b", "a + b") if repaired else APP_CODE},
+        {"path": "index.html", "content": PAGE},
+        {"path": "requirements.txt", "content": "fastapi>=0.115,<1\nuvicorn>=0.30,<1\nhttpx>=0.28,<1\npytest>=8,<10\n"},
+        {"path": "run_tests.py", "content": (
             "import subprocess\nimport sys\n"
             "sys.exit(subprocess.call([sys.executable, '-m', 'pytest', 'tests']))\n"
         )},
         {"path": "README.md", "content": (
-            "# Reference Addition CLI\n\n"
+            "# Reference Addition Web Demo\n\n"
             "Install with `python -m pip install -r requirements.txt`.\n"
-            "Run `python main.py 2 3` and `python run_tests.py`.\n"
+            "Run `uvicorn app:app --port 8090` and open http://127.0.0.1:8090.\n"
+            "Test with `python run_tests.py`.\n"
         )},
-    ], "mappings": [{"requirement_id": "REQ-001", "paths": ["main.py"]}]}
+    ], "mappings": [{"requirement_id": "REQ-001", "paths": ["app.py", "index.html"]}]}
 
 
 def reply(request, response_type, result):
@@ -79,8 +133,8 @@ def create_testing_app():
     async def generate(request):
         """Return ten parametrized cases under the exclusively owned test directory."""
         return reply(request, FileResponse, {"status": "ok", "data": {
-            "files": [{"path": "tests/test_add.py", "content": TEST_CODE}],
-            "mappings": [{"requirement_id": "REQ-001", "paths": ["tests/test_add.py"]}],
+            "files": [{"path": "tests/test_app.py", "content": TEST_CODE}],
+            "mappings": [{"requirement_id": "REQ-001", "paths": ["tests/test_app.py"]}],
         }})
 
     async def run(request):
@@ -88,7 +142,7 @@ def create_testing_app():
         expected = application_bundle(True)["files"]
         allowed = [application_bundle()["files"], expected]
         if [file.model_dump() for file in request.application.files] not in allowed or (
-            [(file.path, file.content) for file in request.tests.files] != [("tests/test_add.py", TEST_CODE)]
+            [(file.path, file.content) for file in request.tests.files] != [("tests/test_app.py", TEST_CODE)]
         ):
             return reply(request, RunTestsResponse, {"status": "error", "error": {
                 "code": "invalid_input", "message": "Reference runner accepts the known smoke fixture only.",
@@ -116,7 +170,7 @@ def create_testing_app():
                 sys.executable, "-m", "pytest", "-q", "-c", str(config),
                 "--rootdir", str(workspace), "--confcutdir", str(workspace / "tests"),
                 "--import-mode=importlib", "-p", "no:cacheprovider",
-                "-p", "ai_coder.dev.pytest_report", "tests/test_add.py",
+                "-p", "ai_coder.dev.pytest_report", "tests/test_app.py",
                 cwd=workspace, env=env, stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )

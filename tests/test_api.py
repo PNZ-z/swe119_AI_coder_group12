@@ -120,7 +120,8 @@ async def test_upload_and_downloads(tmp_path):
         archive = await client.get(f"/tasks/{task_id}/project")
         assert archive.status_code == 200
         with ZipFile(BytesIO(archive.content)) as project:
-            assert "project/main.py" in project.namelist()
+            assert "project/app.py" in project.namelist()
+            assert "project/index.html" in project.namelist()
             assert "project/tests/test_demo.py" in project.namelist()
             assert "task-result.json" in project.namelist()
 

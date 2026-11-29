@@ -211,7 +211,7 @@ async def test_failing_test_generation_cannot_mutate_saved_application(tmp_path)
     await workflow.run(task.task_id)
     saved = store.load(task.task_id)
     assert saved.status == TaskStatus.FAILED
-    assert "print('Demo only')" in saved.result.application.files[0].content
+    assert "def create_app()" in saved.result.application.files[0].content
 
 
 async def test_restart_interrupts_only_unfinished_tasks(tmp_path):

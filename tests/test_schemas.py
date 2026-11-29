@@ -33,6 +33,13 @@ def test_delivery_gate_rounds_required_passes_up():
     assert Outcome(passed=9, failed=2, exit_code=1).delivery_gate_met
 
 
+def test_delivery_gate_accepts_eight_of_ten_and_rejects_insufficient_results():
+    """Preserve the course threshold when changing the generated app target."""
+    assert Outcome(passed=8, failed=2, exit_code=1).delivery_gate_met
+    assert not Outcome(passed=7, failed=3, exit_code=1).delivery_gate_met
+    assert not Outcome(passed=9, exit_code=0).delivery_gate_met
+
+
 def test_skips_remain_in_pass_rate():
     """Skipping failing cases cannot turn the result into an all-pass run."""
     outcome = Outcome(passed=8, skipped=2, exit_code=0)

@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from ai_coder.shared.mcp_contracts import (
     TOOL_CONTRACTS,
+    DemoSpec,
     FileResponse,
     GenerateCodeRequest,
     OperationUsage,
@@ -48,6 +49,8 @@ def test_examples_round_trip_through_mcp_models(example):
     if "arguments" in example:
         arguments = request.model_validate(example["arguments"])
         assert (result.task_id, result.operation_id) == (arguments.task_id, arguments.operation_id)
+        assert arguments.spec == DemoSpec()
+        assert arguments.model_dump(mode="json")["spec"]["entrypoint"] == "app:app"
 
 
 def test_required_operation_id_cannot_be_generated_during_request_validation():
@@ -92,3 +95,13 @@ def test_invalid_runner_classifications_are_rejected(classification, report):
     """Avoid false passing or sending an infrastructure fault to code repair."""
     with pytest.raises(ValidationError):
         RunTestsData.model_validate({"classification": classification, "report": report})
+
+
+@pytest.mark.parametrize("override", [
+    {"framework": "django"}, {"frontend": "react"}, {"storage": "sqlite"},
+    {"min_tests": 9}, {"min_pass_rate": 0.7},
+])
+def test_demo_scope_and_delivery_thresholds_cannot_drift(override):
+    """All agents receive the agreed small stack and minimum delivery thresholds."""
+    with pytest.raises(ValidationError):
+        DemoSpec.model_validate(override)

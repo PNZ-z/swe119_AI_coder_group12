@@ -1,6 +1,6 @@
 # Person 2: Workflow & Models
 
-Agreed implementation plan. The repository currently contains documentation only.
+Architecture and module ownership. The current generated target is a minimal browser demo.
 
 ## Architecture
 
@@ -56,8 +56,8 @@ artifacts/<task_id>/       # Task state, files, events, results, usage
 6. Finish when all tests pass or two repair attempts are exhausted.
 7. Save actual results, usage, and the downloadable project.
 
-- Generate Python CLI applications using arguments, text input, and local files; no external API or database dependency in generated applications.
-- Resolve ambiguity through explicit assumptions. Reject descriptions outside the CLI scope.
+- Generate one core workflow using Python, FastAPI, one HTML page, and in-memory seeded data.
+- Resolve ambiguity through explicit assumptions. Simulate external capabilities and record that state resets after restart.
 - Process one task at a time; reject additional submissions as busy.
 - Use local files without a database or queue. After restart, retain results and mark unfinished tasks interrupted; do not resume automatically.
 - Send application failures through repair. Report missing credentials, unavailable services, and other infrastructure failures directly.
@@ -93,7 +93,8 @@ Every request carries `task_id` and `operation_id`. Files use `{path, content}` 
 ## Generated Project Contract
 
 ```text
-main.py                   # python main.py
+app.py                    # create_app() factory and app; uvicorn app:app
+index.html                # One browser page with minimal CSS and JavaScript
 requirements.txt          # Application dependencies
 tests/test_*.py            # At least 10 meaningful pytest cases
 run_tests.py              # Automatic test runner

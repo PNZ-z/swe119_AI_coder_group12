@@ -11,11 +11,12 @@ from ai_coder.dev.smoke import reference_services, run_smoke
 
 
 async def test_full_real_mcp_workflow():
-    """Run real tests, repair once, retain collection, and run the downloaded CLI."""
+    """Run real tests, repair once, retain collection, and open the downloaded web app."""
     summary = await run_smoke()
     assert summary["tests_passed"] == summary["tests_total"] == 10
     assert summary["transport"] == "Streamable HTTP"
     assert summary["model_api_calls"] == 0
+    assert summary["downloaded_app_result"] == "5"
 
 
 async def test_sdk_validation_error_with_valid_ids_keeps_structured_usage():

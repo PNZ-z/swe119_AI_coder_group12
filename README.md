@@ -26,6 +26,8 @@ uv run pytest -q
 
 For live development, copy `.env.example` to a personal `.env`, set `GEMINI_API_KEY`, `GEMINI_MODEL`, and `AI_CODER_MODE=live`, and configure both MCP service URLs. Exported environment variables take precedence over `.env`. Each model-calling service uses its own credentials.
 
+The generated target is a minimal browser demo using FastAPI, one HTML page, and in-memory seeded data. Requirements analysis selects one core workflow and records simulation assumptions. Delivery requires at least 10 meaningful pytest cases and an actual pass rate of at least 80%.
+
 For manual MCP integration, start the reference services in separate terminals, then run the host with `AI_CODER_MODE=mcp`:
 
 ```powershell
@@ -33,7 +35,7 @@ uv run uvicorn ai_coder.dev.reference_services:create_generation_app --factory -
 uv run uvicorn ai_coder.dev.reference_services:create_testing_app --factory --app-dir src --port 8002
 ```
 
-The reference services return a fixed addition project and run its tests. Persons 3 and 4 provide generation and isolated execution for arbitrary requirements.
+The reference services return a fixed one-page addition web demo and run ten API and page tests. Persons 3 and 4 provide generation and isolated execution for arbitrary requirements. Shared model prompts are in `src/ai_coder/shared/prompts.py`, and every MCP request carries the same `spec`.
 
 Submit JSON with `POST /tasks`, or a UTF-8 `.txt` / `.md` file with `POST /tasks/upload`. Use `GET /tasks/{id}` for progress and `/tasks/{id}/result` for final output. Download the project and usage through `/tasks/{id}/project` and `/tasks/{id}/usage`.
 

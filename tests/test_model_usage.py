@@ -1,6 +1,7 @@
 # Peining Zhang, peiniz1@uci.edu
 """Verify model usage accounting and requirements without provider credentials."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -81,10 +82,10 @@ async def test_requirements_rejection_preserves_recorded_model_call():
     ledger = UsageLedger()
     context = OperationContext(task_id=uuid4())
     client, _ = model_client(ledger, sdk_response(
-        '{"supported":false,"reason":"A website is outside CLI scope","requirements":null}',
+        '{"supported":false,"reason":"Native mobile hardware integration is outside demo scope","requirements":null}',
     ))
-    with pytest.raises(ServiceError, match="outside CLI scope"):
-        await RequirementsAgent(client).analyze(context, "Build a website")
+    with pytest.raises(ServiceError, match="outside demo scope"):
+        await RequirementsAgent(client).analyze(context, "Build a native mobile app requiring hardware integration")
     assert aggregate_usage(ledger.snapshot(context.task_id))["test-model"]["numApiCalls"] == 1
 
 
@@ -119,11 +120,17 @@ async def test_provider_error_keeps_status_and_redacts_key():
 async def test_actual_sdk_accepts_requirements_schema_with_mock_http():
     """Exercise SDK schema conversion and response parsing without an API call."""
     async def provider_response(request):
-        """Return a provider-format response after SDK request construction."""
+        """Check the actual JSON Schema wire format before returning a response."""
+        config = json.loads(request.content)["generationConfig"]
+        assert "responseSchema" not in config
+        schema = config["responseJsonSchema"]
+        assert schema["$defs"]["Requirements"]["additionalProperties"] is False
+        assert schema["$defs"]["Requirement"]["additionalProperties"] is False
+        assert "additional_properties" not in json.dumps(schema)
         return httpx.Response(200, json={
             "candidates": [{"content": {"parts": [{"text": (
                 '{"supported":true,"reason":"","requirements":'
-                '{"title":"CLI","summary":"Add","requirements":'
+                '{"title":"Web Demo","summary":"Add","requirements":'
                 '[{"id":"REQ-001","description":"Add","acceptance_criteria":["Print sum"]}]}}'
             )}]}}],
             "usageMetadata": {"totalTokenCount": 20},
@@ -137,7 +144,7 @@ async def test_actual_sdk_accepts_requirements_schema_with_mock_http():
         Settings(gemini_api_key=SecretStr("test-key"), gemini_model="test-model"), ledger, client=sdk,
     )
     try:
-        result = await RequirementsAgent(client).analyze(OperationContext(task_id=uuid4()), "Build an addition CLI")
-        assert result.title == "CLI"
+        result = await RequirementsAgent(client).analyze(OperationContext(task_id=uuid4()), "Build a one-page addition demo")
+        assert result.title == "Web Demo"
     finally:
         await client.close()

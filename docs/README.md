@@ -1,5 +1,9 @@
 # Features & Team Responsibilities
 
+- Generate the smallest browser demo using FastAPI, one HTML page, and in-memory data.
+- Implement one core business workflow with explicit local simulations.
+- Require at least 10 meaningful pytest cases and an actual pass rate of at least 80%.
+
 ## Person 1 — Interface & Delivery
 
 - Build a GUI for requirement text entry and file upload.

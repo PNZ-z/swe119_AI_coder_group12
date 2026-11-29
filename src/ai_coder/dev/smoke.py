@@ -81,7 +81,7 @@ async def run_smoke():
                 async with httpx.AsyncClient(
                     transport=httpx.ASGITransport(app=app), base_url="http://host",
                 ) as client:
-                    response = await client.post("/tasks", json={"description": "Build an addition CLI"})
+                    response = await client.post("/tasks", json={"description": "Build a one-page addition web demo"})
                     response.raise_for_status()
                     task_id = response.json()["task_id"]
                     task = (await client.get(f"/tasks/{task_id}")).json()
@@ -101,8 +101,19 @@ async def run_smoke():
                     extracted = Path(directory) / "download"
                     with ZipFile(BytesIO(archive.content)) as project:
                         project.extractall(extracted)
+                    verify_app = (
+                        "import asyncio, httpx\nfrom app import app\n"
+                        "async def check():\n"
+                        "    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://demo') as client:\n"
+                        "        page = await client.get('/')\n"
+                        "        assert page.status_code == 200 and '<form' in page.text\n"
+                        "        response = await client.get('/api/add', params={'a': 2, 'b': 3})\n"
+                        "        response.raise_for_status()\n"
+                        "        print(response.json()['result'])\n"
+                        "asyncio.run(check())\n"
+                    )
                     process = await asyncio.create_subprocess_exec(
-                        sys.executable, "main.py", "2", "3", cwd=extracted / "project",
+                        sys.executable, "-c", verify_app, cwd=extracted / "project",
                         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                     )
                     stdout, stderr = await process.communicate()
@@ -111,7 +122,7 @@ async def run_smoke():
                         "status": task["status"], "transport": "Streamable HTTP",
                         "mcp_calls": calls, "repair_attempts": result["repair_attempts"],
                         "tests_passed": 10, "tests_total": 10,
-                        "downloaded_cli_output": stdout.decode().strip(),
+                        "downloaded_app_result": stdout.decode().strip(),
                         "model_api_calls": 0,
                     }
 

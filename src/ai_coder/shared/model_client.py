@@ -40,7 +40,10 @@ class GeminiClient:
         try:
             response = await self.client.aio.models.generate_content(
                 model=self.model, contents=prompt,
-                config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=schema),
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_json_schema=schema.model_json_schema(),
+                ),
             )
             # Token totals come only from provider-reported metadata, including output
             # that later fails local schema validation. Never estimate missing usage.

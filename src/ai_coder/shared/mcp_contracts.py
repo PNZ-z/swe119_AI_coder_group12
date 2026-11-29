@@ -19,7 +19,24 @@ class ToolIdentity(Schema):
     operation_id: UUID
 
 
-class GenerateCodeRequest(ToolIdentity):
+class DemoSpec(Schema):
+    """Fixed course target carried in every MCP tool request."""
+
+    framework: Literal["fastapi"] = "fastapi"
+    frontend: Literal["single_html"] = "single_html"
+    storage: Literal["memory"] = "memory"
+    entrypoint: Literal["app:app"] = "app:app"
+    min_tests: Literal[10] = 10
+    min_pass_rate: Literal[0.8] = 0.8
+
+
+class ToolRequest(ToolIdentity):
+    """Give every tool the same application scope and acceptance thresholds."""
+
+    spec: DemoSpec = Field(default_factory=DemoSpec)
+
+
+class GenerateCodeRequest(ToolRequest):
     """Ask the generation service to implement the analyzed requirements."""
 
     requirements: Requirements
@@ -45,7 +62,7 @@ class RepairCodeRequest(GenerateTestsRequest):
     outcome: TestRunReport
 
 
-class RunTestsRequest(ToolIdentity):
+class RunTestsRequest(ToolRequest):
     """Run fixed tests against one revision of the application."""
 
     application: FileBundle
