@@ -4,4 +4,37 @@ SWE119 final project: a multi-agent system that turns requirements into runnable
 
 See [Features & Team Responsibilities](docs/README.md) for scope and the four-person work split.
 
-Implementation and setup commands will be added as the services are built.
+The Person 2 backend provides task APIs, Gemini requirements analysis, MCP clients, usage tracking, and project downloads. Run the real MCP smoke test with local reference services:
+
+```powershell
+uv sync --locked
+uv run python scripts/smoke_mcp.py
+```
+
+Start the host in its default demo mode:
+
+```powershell
+uv sync --locked
+uv run uvicorn ai_coder.backend.api:app --app-dir src --host 127.0.0.1 --port 8080
+```
+
+Open `http://127.0.0.1:8080/docs` to submit a task and inspect its results. Run one backend worker.
+
+```powershell
+uv run pytest -q
+```
+
+For live development, copy `.env.example` to a personal `.env`, set `GEMINI_API_KEY`, `GEMINI_MODEL`, and `AI_CODER_MODE=live`, and configure both MCP service URLs. Exported environment variables take precedence over `.env`. Each model-calling service uses its own credentials.
+
+For manual MCP integration, start the reference services in separate terminals, then run the host with `AI_CODER_MODE=mcp`:
+
+```powershell
+uv run uvicorn ai_coder.dev.reference_services:create_generation_app --factory --app-dir src --port 8001
+uv run uvicorn ai_coder.dev.reference_services:create_testing_app --factory --app-dir src --port 8002
+```
+
+The reference services return a fixed addition project and run its tests. Persons 3 and 4 provide generation and isolated execution for arbitrary requirements.
+
+Submit JSON with `POST /tasks`, or a UTF-8 `.txt` / `.md` file with `POST /tasks/upload`. Use `GET /tasks/{id}` for progress and `/tasks/{id}/result` for final output. Download the project and usage through `/tasks/{id}/project` and `/tasks/{id}/usage`.
+
+See [MCP Tool Contract](docs/person-2-mcp-contract.md) for service interfaces and [Development Environment](docs/development-setup.md) for uv setup.
