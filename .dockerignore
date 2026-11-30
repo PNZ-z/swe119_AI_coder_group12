@@ -1,0 +1,10 @@
+# Peining Zhang, peiniz1@uci.edu
+.git
+**/.env
+**/.env.*
+.venv
+.uv-cache
+venv
+artifacts
+**/__pycache__
+**/.pytest_cache

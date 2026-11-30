@@ -4,6 +4,22 @@ SWE119 final project: a multi-agent system that turns requirements into runnable
 
 See [Features & Team Responsibilities](docs/README.md) for scope and the four-person work split.
 
+### Start the three-service demo with Docker
+
+Start Docker Desktop (or an equivalent Docker engine with Compose) and run from the repository root:
+
+```sh
+docker compose up --build --wait
+```
+
+Open <http://127.0.0.1:8080/docs>. Submit `{"description":"Build a one-page addition demo"}` to `POST /tasks` and poll `GET /tasks/{task_id}`. The default mode uses the two reference agents over MCP and runs ten tests after one repair. The reference agents return a fixed addition demo. Run `docker compose down` to stop the services. Task artifacts persist in the `artifacts` volume.
+
+- Set `DEMO_PORT` in `.env` if 8080 is in use. The two MCP services use internal Compose addresses.
+- To deploy a new agent, add its module under `src/` and lock any dependencies with uv. Set `GENERATION_ASGI_FACTORY` or `TESTING_ASGI_FACTORY` in `.env` to its `module:factory` entry point. The factory must serve the agreed Streamable HTTP tools at `/mcp`. Run `docker compose up --build --wait` again.
+- For Gemini requirements analysis, set `COMPOSE_AI_CODER_MODE=live`, `GEMINI_API_KEY`, and `GEMINI_MODEL` in your local `.env`. Compose keeps the MCP URLs internal and injects model settings at runtime. The container build uses locked dependencies and installs the development group for the reference testing service.
+
+### Run directly with uv
+
 The Person 2 backend provides task APIs, Gemini requirements analysis, MCP clients, usage tracking, and project downloads. Run the real MCP smoke test with local reference services:
 
 ```powershell

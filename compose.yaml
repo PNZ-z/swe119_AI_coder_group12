@@ -1,0 +1,52 @@
+# Peining Zhang, peiniz1@uci.edu
+x-app: &app
+  build: .
+  init: true
+  environment: &model-env
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_MODEL: ${GEMINI_MODEL:-}
+    TOOL_TIMEOUT_SECONDS: ${TOOL_TIMEOUT_SECONDS:-60}
+
+x-mcp: &mcp
+  <<: *app
+  healthcheck:
+    test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2).close()"]
+    interval: 2s
+    timeout: 3s
+    retries: 15
+
+services:
+  host:
+    <<: *app
+    command: ["uvicorn", "ai_coder.backend.api:app", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *model-env
+      AI_CODER_MODE: ${COMPOSE_AI_CODER_MODE:-mcp}
+      GENERATION_MCP_URL: http://generation:8000/mcp
+      TESTING_MCP_URL: http://testing:8000/mcp
+      ARTIFACTS_DIR: /app/artifacts
+    depends_on:
+      generation:
+        condition: service_healthy
+      testing:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8080}:8000"
+    volumes:
+      - artifacts:/app/artifacts
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  generation:
+    <<: *mcp
+    command: ["uvicorn", "${GENERATION_ASGI_FACTORY:-ai_coder.dev.reference_services:create_generation_app}", "--factory", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
+
+  testing:
+    <<: *mcp
+    command: ["uvicorn", "${TESTING_ASGI_FACTORY:-ai_coder.dev.reference_services:create_testing_app}", "--factory", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
+
+volumes:
+  artifacts:

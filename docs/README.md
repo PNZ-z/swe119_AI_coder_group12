@@ -4,24 +4,27 @@
 - Implement one core business workflow with explicit local simulations.
 - Require at least 10 meaningful pytest cases and an actual pass rate of at least 80%.
 
+Struck-through items are implemented. Final integration with the team's generation and testing agents remains open.
+
 ## Person 1 — Interface & Delivery
 
 - Build a GUI for requirement text entry and file upload.
 - Show task progress, agent activity, and MCP calls.
 - Display generated code, tests, results, and model usage.
 - Download the project ZIP and usage JSON.
-- Add Docker Compose startup and setup instructions.
+- ~~Add Docker Compose startup and setup instructions.~~
 - Assemble the demo MP4, report PDF, repository ZIP, and peer review submission with team input.
 
 ## Person 2 — Workflow & Models
 
 - ~~Select and register the course application with the team.~~
-- Build the requirements agent with requirement IDs and acceptance criteria.
-- Build the MCP host and clients using Streamable HTTP.
-- Coordinate analysis, generation, testing, and limited repair attempts.
-- Define shared schemas for tasks, requirements, artifacts, results, and usage.
-- Provide a shared model client with environment-based credentials.
-- Track actual usage by model and export `{model: {numApiCalls, totalTokens}}`.
+- ~~Build the requirements agent with requirement IDs and acceptance criteria.~~
+- ~~Build the MCP host and clients using Streamable HTTP.~~
+- ~~Coordinate analysis, generation, testing, and limited repair attempts.~~
+- ~~Define shared schemas for tasks, requirements, artifacts, results, and usage.~~
+- ~~Provide a shared model client with environment-based credentials.~~
+- ~~Track actual usage by model and export `{model: {numApiCalls, totalTokens}}`.~~
+- ~~Provide backend endpoints for submission, upload, progress, results, and downloads.~~
 
 ## Person 3 — Code Generation
 
