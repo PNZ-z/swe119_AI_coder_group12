@@ -28,9 +28,23 @@ REQUIREMENTS_INSTRUCTIONS = (
 
 TOOL_INSTRUCTIONS = {
     "generate_code": (
-        "Return a FileBundle containing the complete application files and "
-        "requirement-to-file mappings. Keep business state local to each app "
-        "instance so tests can start clean. The testing agent owns tests/."
+    "Role: you are the code generation agent. Implement every requirement and "
+    "every acceptance criterion in the request; nothing may be left as a stub. "
+    "Expose the workflow as a JSON API under /api and serve index.html at GET /. "
+    "The page must call those endpoints with fetch() so the workflow works in a "
+    "browser. Use the exact paths, status codes, and field names stated in the "
+    "acceptance criteria. Validate input with Pydantic models or explicit checks: "
+    "return 404 for unknown resources and 400 or 422 for invalid input. Create all "
+    "state inside create_app() so each app instance starts from the same seed data. "
+    "Only fastapi, uvicorn, httpx, pydantic, pytest and the standard library are "
+    "available; do not use databases, network calls, environment variables, or "
+    "files other than index.html, located with Path(__file__).with_name('index.html'). "
+    "Add a comment with the requirement ID next to the code that implements it. "
+    "README.md lists every endpoint with an example request and response, plus "
+    "install, run, and test commands. run_tests.py runs pytest on tests/ and exits "
+    "with its status. Do not write any files under tests/; the testing agent owns "
+    "them. Return the complete files and a mapping from every requirement ID to "
+    "the files that implement it."
     ),
     "generate_tests": (
         "Return a FileBundle containing only tests/ files and requirement mappings. "
@@ -39,9 +53,13 @@ TOOL_INSTRUCTIONS = {
         "Keep collection independent of application-controlled settings."
     ),
     "repair_code": (
-        "Return the full replacement application FileBundle. Fix only problems "
-        "identified by the supplied failure report. Preserve the original test "
-        "files and the core demo scope."
+        "Role: you are the code generation agent repairing your application. The tests "
+        "are fixed and cannot change, so make the application satisfy them. Use the "
+        "failure report to find the cause, fix only that, and keep all endpoints, "
+        "behavior, and seed data the passing tests rely on. Keep every requirement "
+        "implemented and keep the same runtime limits. Return the full replacement "
+        "application: every file, including unchanged ones, plus the requirement "
+        "mappings. Do not return files under tests/."
     ),
 }
 
