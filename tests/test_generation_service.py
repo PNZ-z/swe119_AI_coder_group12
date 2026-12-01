@@ -219,3 +219,14 @@ async def test_mcp_server_lists_and_calls_generation_tools():
     assert tools == {"generate_code", "repair_code"}
     assert result.isError is False
     assert result.structuredContent["operation_id"] == str(request.operation_id)
+
+def test_clean_bundle_drops_root_test_files_and_fixes_runner():
+    """Test files outside tests/ are removed and run_tests.py always targets tests/."""
+    bundle = FileBundle(files=[{"path": "app.py", "content": APP_PY},
+                               {"path": "index.html", "content": "<h1>Hi</h1>"},
+                               {"path": "test_app.py", "content": "def test_a(): pass\n"},
+                               {"path": "conftest.py", "content": "\n"},
+                               {"path": "run_tests.py", "content": "print('custom runner')\n"}])
+    files = {f.path: f.content for f in clean_bundle(bundle, "Demo").files}
+    assert "test_app.py" not in files and "conftest.py" not in files
+    assert "'tests'" in files["run_tests.py"] and "custom runner" not in files["run_tests.py"]

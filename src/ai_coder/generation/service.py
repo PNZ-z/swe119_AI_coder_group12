@@ -43,6 +43,16 @@ def default_readme(title: str) -> str:
         "Test: `python run_tests.py`\n"
     )
 
+def is_test_file(path: str) -> bool:
+    """Return True for files the testing agent owns or that could change how pytest runs."""
+    name = path.rsplit("/", 1)[-1]
+    return (
+        path.casefold().split("/")[0] == "tests"
+        or (name.startswith("test_") and name.endswith(".py"))
+        or name.endswith("_test.py")
+        or name in {"conftest.py", "pytest.ini"}
+    )
+
 
 def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = None) -> FileBundle:
     """Normalize model output into a complete application bundle.
@@ -55,7 +65,7 @@ def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = N
     """
     files = {f.path: f.content for f in previous.files} if previous else {}
     files.update({f.path: f.content for f in bundle.files})
-    files = {p: c for p, c in files.items() if p.casefold().split("/")[0] != "tests"}
+    files = {p: c for p, c in files.items() if not is_test_file(p)}
 
     missing = [p for p in REQUIRED_MODEL_FILES if p not in files]
     if missing:
@@ -64,7 +74,7 @@ def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = N
         raise ValueError("app.py must define create_app()")
 
     files.setdefault("requirements.txt", DEFAULT_REQUIREMENTS)
-    files.setdefault("run_tests.py", DEFAULT_RUN_TESTS)
+    files["run_tests.py"] = DEFAULT_RUN_TESTS  # always use our runner so it targets tests/
     files.setdefault("README.md", default_readme(title))
 
     mappings = [
@@ -124,6 +134,7 @@ class GenerationAgent:
             "task_id": request.task_id, "operation_id": request.operation_id,
             "result": result, "usage": self._take_usage(context),
         })
+
 
     def _take_usage(self, context: OperationContext) -> OperationUsage:
         """Usage tracking: return and remove the calls the model client recorded.
