@@ -8,12 +8,18 @@ Struck-through items are implemented. Final integration with the team's generati
 
 ## Person 1 — Interface & Delivery
 
-- Build a GUI for requirement text entry and file upload.
-- Show task progress, agent activity, and MCP calls.
-- Display generated code, tests, results, and model usage.
-- Download the project ZIP and usage JSON.
+- ~~Build a GUI for requirement text entry and file upload.~~
+- ~~Show task progress, agent activity, and MCP calls.~~
+- ~~Display generated code, tests, results, and model usage.~~
+- ~~Download the project ZIP and usage JSON.~~
 - ~~Add Docker Compose startup and setup instructions.~~
+- ~~Document the frontend structure, features, and API integration.~~
+- Verify frontend functionality with the running backend.
 - Assemble the demo MP4, report PDF, repository ZIP, and peer review submission with team input.
+
+Frontend implementation is complete, but full integration testing is still pending.
+
+See [Frontend Documentation](frontend.md) for implementation details and testing status.
 
 ## Person 2 — Workflow & Models
 
