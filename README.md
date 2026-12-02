@@ -2,6 +2,37 @@
 
 SWE119 final project: a multi-agent system that turns requirements into runnable Python applications and tests through MCP.
 
+# Quick start (instructions for TAs)
+
+## env setup
+copy and paste the .env.example file into '.env' file
+- change AI_CODER_MODE to live
+- set GEMINI_API_KEY and GEMINI_MODEL (our demo uses gemini-3.5-flash-lite)
+
+## run
+start docker desktop and run from the repo root:
+```sh
+docker compose up --build --wait
+```
+- then open http://localhost:8080/ to use the web GUI
+- paste the requirement, could be found below:
+```
+QuickDelivery is a Restaurants&Delivery software application that focuses on providing fast and efficient delivery services for users. It allows users to easily browse through a curated selection of popular dishes from local restaurants and place orders for delivery. Users can track the progress of their orders in real-time and benefit from seamless payment options.
+```
+- click on `[Generate Application]`
+- if everything works, then scroll to the bottom and click `[Download Project ZIP]`
+- unzip the zip file and run the following commands from the **project**!! file
+```
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app:app --port 8090
+```
+- then go to http://localhost:8090/ to see the generated app
+
+
+
+# README
+
 See [Features & Team Responsibilities](docs/README.md) for scope and the four-person work split.
 
 ### Start the three-service demo with Docker
