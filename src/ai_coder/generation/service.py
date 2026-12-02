@@ -1,4 +1,5 @@
 # Nicole Ying, Student ID: 48093978
+# Peining Zhang, peiniz1@uci.edu
 """Generation agent: an MCP server that exposes generate_code and repair_code.
 
 The host (backend/mcp_client.py) calls these tools over Streamable HTTP. Each tool
@@ -25,9 +26,15 @@ logger = logging.getLogger(__name__)
 # Files the model must produce itself; the service cannot invent application logic.
 REQUIRED_MODEL_FILES = ("app.py", "index.html")
 
-# Safe defaults used only when the model forgets a boilerplate file.
-DEFAULT_REQUIREMENTS = "fastapi>=0.115,<1\nuvicorn>=0.30,<1\nhttpx>=0.28,<1\npytest>=8,<10\n"
-DEFAULT_RUN_TESTS = (
+# Dependencies and test entry point for the supported Python 3.14 demo stack.
+PROJECT_REQUIREMENTS = (
+    "fastapi>=0.115,<1\n"
+    "uvicorn>=0.30,<1\n"
+    "pydantic>=2.12,<3\n"
+    "httpx>=0.28,<1\n"
+    "pytest>=8,<10\n"
+)
+PROJECT_RUN_TESTS = (
     "import subprocess\nimport sys\n\n"
     "# Run the generated pytest suite and exit with pytest's status code.\n"
     "sys.exit(subprocess.call([sys.executable, '-m', 'pytest', 'tests', '-q']))\n"
@@ -59,7 +66,8 @@ def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = N
 
     - For repair, start from the previous files so files the model omitted are kept.
     - Drop anything under tests/, because the testing agent owns that directory.
-    - Require app.py (with create_app) and index.html; fill boilerplate defaults.
+    - Require app.py with create_app and index.html.
+    - Supply the dependency file and test entry point for the supported stack.
     - Keep only mappings that point to files that actually exist.
     Raises ValueError when the bundle cannot form a runnable project.
     """
@@ -73,8 +81,8 @@ def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = N
     if "def create_app" not in files["app.py"]:
         raise ValueError("app.py must define create_app()")
 
-    files.setdefault("requirements.txt", DEFAULT_REQUIREMENTS)
-    files["run_tests.py"] = DEFAULT_RUN_TESTS  # always use our runner so it targets tests/
+    files["requirements.txt"] = PROJECT_REQUIREMENTS
+    files["run_tests.py"] = PROJECT_RUN_TESTS
     files.setdefault("README.md", default_readme(title))
 
     mappings = [

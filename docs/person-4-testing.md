@@ -19,7 +19,22 @@ uv run --locked pytest -q tests/test_testing_service.py
 The broken app should report six passed and four failed. The corrected app
 should pass the same ten cases.
 
-## Live MCP smoke check
+## Compose runner smoke check
+
+Set `TESTING_ASGI_FACTORY=ai_coder.testing.service:create_app` in `.env`
+and configure `GEMINI_API_KEY` and `GEMINI_MODEL` for service startup.
+Compose builds the worker image and gives the testing service access to the
+Docker engine. Run the fixed suite over the Compose network without calling
+Gemini.
+
+```sh
+docker compose up --build --wait
+docker compose exec -T host python scripts/smoke_testing.py --runner-only --url http://testing:8000/mcp
+```
+
+Expect the same ten test cases to go from six passing to ten passing.
+
+## Local live MCP smoke check
 
 Start Docker and set `GEMINI_API_KEY` and `GEMINI_MODEL` in your local `.env`.
 Run the testing agent on the host, where it can use the Docker CLI.

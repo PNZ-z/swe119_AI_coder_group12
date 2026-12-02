@@ -1,4 +1,5 @@
 # Nicole Ying, Student ID: 48093978
+# Peining Zhang, peiniz1@uci.edu
 """Unit tests for the generation agent; Gemini is replaced by a fake SDK.
 
 The real GeminiClient wraps the fake SDK, so usage tracking goes through the
@@ -93,6 +94,20 @@ def test_clean_bundle_fills_missing_boilerplate():
                                {"path": "index.html", "content": "<h1>Hi</h1>"}])
     paths = {f.path for f in clean_bundle(bundle, "Demo").files}
     assert {"requirements.txt", "run_tests.py", "README.md"} <= paths
+
+
+def test_clean_bundle_uses_python_314_dependencies_for_generation_and_repair():
+    bundle = FileBundle(files=[
+        {"path": "app.py", "content": APP_PY},
+        {"path": "index.html", "content": "<h1>Hi</h1>"},
+        {"path": "requirements.txt", "content": "pydantic==2.6.4\n"},
+    ])
+    generated = clean_bundle(bundle, "Demo")
+    repaired = clean_bundle(bundle, "Demo", previous=generated)
+    for result in (generated, repaired):
+        requirements = next(file.content for file in result.files if file.path == "requirements.txt")
+        assert "pydantic>=2.12,<3" in requirements.splitlines()
+        assert "pydantic==2.6.4" not in requirements
 
 
 def test_clean_bundle_drops_files_under_tests():

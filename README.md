@@ -55,4 +55,14 @@ The reference services return a fixed one-page addition web demo and run ten API
 
 Submit JSON with `POST /tasks`, or a UTF-8 `.txt` / `.md` file with `POST /tasks/upload`. Use `GET /tasks/{id}` for progress and `/tasks/{id}/result` for final output. Download the project and usage through `/tasks/{id}/project` and `/tasks/{id}/usage`.
 
+### Check QuickDelivery and collect the delivery
+
+With Compose already running, set `COMPOSE_AI_CODER_MODE=live` and point `GENERATION_ASGI_FACTORY` and `TESTING_ASGI_FACTORY` at the real services for a live acceptance run. Run the script from the repository root:
+
+```sh
+uv run python scripts/smoke_quickdelivery.py
+```
+
+It submits the QuickDelivery description to the host at `http://127.0.0.1:8080`. Use `--base-url` if the host port differs. Results go to `artifacts/quickdelivery/<task_id>/` as `task.json`, `summary.json`, and any available `project.zip` and `usage.json`. Exit code `0` means live acceptance passed, `1` means the terminal task did not meet acceptance, and `2` means the client could not finish the check. The current testing service returns a placeholder error at `run_tests`, so a partial ZIP may be available before final acceptance is possible.
+
 See [MCP Tool Contract](docs/person-2-mcp-contract.md) for service interfaces and [Development Environment](docs/development-setup.md) for uv setup.

@@ -46,6 +46,15 @@ services:
 
   testing:
     <<: *mcp
+    build:
+      context: .
+      target: testing
+    image: ${AI_CODER_TEST_RUNNER_IMAGE:-ai-coder-test-runner:local}
+    environment:
+      <<: *model-env
+      AI_CODER_TEST_RUNNER_IMAGE: ${AI_CODER_TEST_RUNNER_IMAGE:-ai-coder-test-runner:local}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
     command: ["uvicorn", "${TESTING_ASGI_FACTORY:-ai_coder.dev.reference_services:create_testing_app}", "--factory", "--app-dir", "src", "--host", "0.0.0.0", "--port", "8000"]
 
 volumes:

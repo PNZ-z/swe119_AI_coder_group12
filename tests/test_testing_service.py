@@ -1,4 +1,5 @@
 # Jerrick Aguilar, Student ID: 66335000 (testing service tests)
+# Peining Zhang, peiniz1@uci.edu
 import asyncio
 import os
 import sys
@@ -122,7 +123,10 @@ def test_timeout_returns_partial_report():
 
 
 async def test_generate_tests_retries_invalid_suite_and_keeps_mappings():
-    invalid = {"files": [{"path": "tests/test_app.py", "content": "def test_invalid(:\n"}]}
+    invalid = {"files": [{
+        "path": "tests/test_app.py",
+        "content": "import pytest\n\n@pytest.fixture\npy_client():\n    pass\n",
+    }]}
     calls = AsyncMock(side_effect=[
         SimpleNamespace(text=dumps(bundle), usage_metadata=SimpleNamespace(total_token_count=100))
         for bundle in [invalid, FIXED_TESTS]
@@ -141,7 +145,9 @@ async def test_generate_tests_retries_invalid_suite_and_keeps_mappings():
     assert response.result.status == "ok", response.result
     assert response.result.data.model_dump() == FIXED_TESTS
     assert calls.await_count == 2
-    assert "tests/test_app.py has a syntax error on line 1" in calls.await_args.kwargs["contents"]
+    retry_prompt = calls.await_args.kwargs["contents"]
+    assert "tests/test_app.py has a syntax error on line 4" in retry_prompt
+    assert "The rejected Python line was 'py_client():'" in retry_prompt
     assert len(response.usage.calls) == 2
 
 

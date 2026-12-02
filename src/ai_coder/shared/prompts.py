@@ -9,7 +9,7 @@ DEMO_SCOPE = (
     "external services using local state changes and state the assumptions. "
     "Data resets when the process restarts. Use app.py with create_app() and "
     "a module-level app, plus index.html. Start with uvicorn app:app. "
-    "Include requirements.txt, a short README.md, and run_tests.py. "
+    "Include a short README.md. The service supplies requirements.txt and run_tests.py. "
     "Use pytest and HTTPX for at least 10 meaningful cases covering the core "
     "workflow, invalid inputs, and edge cases. The delivery gate is at least "
     "10 tests and a pass rate of at least 80%."
@@ -48,7 +48,17 @@ TOOL_INSTRUCTIONS = {
     ),
     "generate_tests": (
         "Return a FileBundle containing only tests/ files and requirement mappings. "
-        "Use create_app() to isolate test state. Cover at least 10 meaningful "
+        "Each file must contain complete, valid Python source. Include the def "
+        "keyword on every fixture and test declaration. Use this fixture pattern "
+        "to isolate application state:\n"
+        "import pytest\n"
+        "from fastapi.testclient import TestClient\n"
+        "from app import create_app\n\n"
+        "@pytest.fixture\n"
+        "def client():\n"
+        "    with TestClient(create_app()) as test_client:\n"
+        "        yield test_client\n\n"
+        "Cover at least 10 meaningful "
         "cases, including API behavior and the presence of the browser page. "
         "Keep collection independent of application-controlled settings."
     ),

@@ -1,5 +1,6 @@
 # Nicole Ying, Student ID: 48093978 (service skeleton and generate_tests)
 # Jerrick Aguilar, Student ID: 66335000 (MCP test execution)
+# Peining Zhang, peiniz1@uci.edu
 """Testing agent: an MCP server that exposes generate_tests and run_tests.
 
 generate_tests asks Gemini for a pytest suite for the generated application,
@@ -141,10 +142,12 @@ class TestingAgent:
                     break
                 except ValueError as exc:
                     logger.warning("generate_tests attempt %d rejected: %s", attempt, exc)
-                    feedback = (
-                        f"\nYour previous answer was rejected: {exc}. "
-                        "Return a corrected, complete test suite."
-                    )
+                    feedback = f"\nYour previous answer was rejected: {exc}."
+                    syntax_error = exc.__cause__
+                    if isinstance(syntax_error, SyntaxError) and syntax_error.text:
+                        rejected_line = syntax_error.text.rstrip()[:160]
+                        feedback += f"\nThe rejected Python line was {rejected_line!r}."
+                    feedback += "\nReturn a corrected, complete test suite."
                     result = {"status": "error", "error": ToolError(
                         code="model_error", message=f"Generated tests are invalid: {exc}"[:400],
                     )}
