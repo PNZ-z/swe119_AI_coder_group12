@@ -1,12 +1,12 @@
 # Nicole Ying, Student ID: 48093978 (service skeleton and generate_tests)
-# <P4 name>, Student ID: <P4 ID> (run_tests)
+# Jerrick Aguilar, Student ID: 66335000 (MCP test execution)
 """Testing agent: an MCP server that exposes generate_tests and run_tests.
 
 generate_tests asks Gemini for a pytest suite for the generated application,
 checks that the suite is usable (syntax, location, at least spec.min_tests cases),
 and retries once with feedback when it is not.
 
-run_tests is a placeholder until the isolated runner is implemented.
+run_tests executes the fixed suite in a disposable worker.
 
 Run:
     uv run uvicorn ai_coder.testing.service:create_app --factory --app-dir src --port 8002
@@ -16,13 +16,14 @@ import ast
 import logging
 
 from ai_coder.shared.config import Settings
-from ai_coder.shared.mcp_contracts import FileResponse, RunTestsResponse, ToolError
+from ai_coder.shared.mcp_contracts import FileResponse, RunTestsRequest, RunTestsResponse, ToolError
 from ai_coder.shared.mcp_server import create_mcp_app
 from ai_coder.shared.model_client import GeminiClient
 from ai_coder.shared.prompts import build_tool_prompt
 from ai_coder.shared.schemas import FileBundle, OperationContext, OperationUsage, ProjectFile
 from ai_coder.shared.service_errors import ServiceError
 from ai_coder.shared.usage import UsageLedger
+from ai_coder.testing.runner import TestRunner, run_in_container
 
 logger = logging.getLogger(__name__)
 
@@ -109,14 +110,15 @@ def clean_tests(bundle: FileBundle, min_tests: int) -> FileBundle:
 
 
 class TestingAgent:
-    """Implement the two testing tools on top of the shared Gemini client."""
+    """Generate tests with Gemini and execute them in an isolated worker."""
 
     __test__ = False  # tell pytest this class is not a test class
 
-    def __init__(self, model_client, ledger: UsageLedger):
-        """Share one ledger with the model client so every Gemini call is recorded."""
+    def __init__(self, model_client, ledger: UsageLedger, runner: TestRunner = run_in_container):
+        """Use the shared model ledger and the configured pytest runner."""
         self.model_client = model_client
         self.ledger = ledger
+        self.runner = runner
 
     async def generate_tests(self, request) -> FileResponse:
         """MCP tool: generate the fixed pytest suite for the supplied application.
@@ -159,25 +161,14 @@ class TestingAgent:
             "result": result, "usage": self._take_usage(context),
         })
 
-    async def run_tests(self, request) -> RunTestsResponse:
-        """MCP tool: run the fixed tests against one application revision.
-
-        TODO (P4): replace this placeholder with the isolated pytest runner:
-          1. Write request.application.files and request.tests.files into a temp directory.
-          2. Run pytest in a subprocess with a server-owned config, a timeout, and an
-             environment without API keys (see dev/reference_services.py `run`
-             and dev/pytest_report.py for a working starting point).
-          3. Build a TestRunReport and classify it as passed / application_failure /
-             inconclusive, or return runner_error / timeout (docs/person-2-mcp-contract.md).
-        No model is called here, so usage is always complete and empty.
-        """
-        return RunTestsResponse.model_validate({
-            "task_id": request.task_id, "operation_id": request.operation_id,
-            "result": {"status": "error", "error": {
-                "code": "internal_error", "message": "run_tests is not implemented yet",
-            }},
-            "usage": {"complete": True, "calls": []},
-        })
+    async def run_tests(self, request: RunTestsRequest) -> RunTestsResponse:
+        """Run fixed tests against one application revision without a model call."""
+        return RunTestsResponse(
+            task_id=request.task_id,
+            operation_id=request.operation_id,
+            result=await self.runner(request),
+            usage=OperationUsage(complete=True, calls=[]),
+        )
 
     def _take_usage(self, context: OperationContext) -> OperationUsage:
         """Usage tracking: return and remove the calls the model client recorded.
@@ -193,14 +184,14 @@ class TestingAgent:
         return entry.usage if entry else OperationUsage(complete=True, calls=[])
 
 
-def create_app(model_client=None):
+def create_app(model_client=None, *, runner: TestRunner = run_in_container):
     """Factory for `uvicorn --factory`; tests can inject a fake model client.
 
     Reads GEMINI_API_KEY / GEMINI_MODEL from .env and fails fast when they are missing.
     """
     if model_client is None:
         model_client = GeminiClient(Settings.from_env(), UsageLedger())
-    agent = TestingAgent(model_client, model_client.ledger)
+    agent = TestingAgent(model_client, model_client.ledger, runner)
     return create_mcp_app("AI Coder Testing", {
         "generate_tests": agent.generate_tests,
         "run_tests": agent.run_tests,

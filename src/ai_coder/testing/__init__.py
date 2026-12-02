@@ -1,3 +1,3 @@
 # Nicole Ying, Student ID: 48093978
-# P4 name， ID
+# Jerrick Aguilar, Student ID: 66335000 (testing package)
 """Testing agent package: MCP server for generate_tests and run_tests."""
