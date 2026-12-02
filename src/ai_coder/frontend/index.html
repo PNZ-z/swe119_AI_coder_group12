@@ -1,0 +1,147 @@
+
+<!-- Name: Danielle Ligasan
+     Student ID: #49645243
+     Person 1 - Interface and Delivery
+     Purpose: User interface for the AI Coder system.
+-->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Coder | Group 12</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <!-- Application header -->
+    <header>
+        <h1>AI Coder</h1>
+        <p>SWE 119 Final Project | Group 12</p>
+        <span id="mode">Not connected</span>
+    </header>
+
+    <main>
+
+        <!-- Requirements input -->
+        <section class="card">
+            <h2>Generate Your Application</h2>
+            <p>Turn software requirements into executable code and test cases.</p>
+
+            <label for="description">Software Requirements</label>
+
+            <textarea
+                id="description"
+                maxlength="20000"
+                placeholder="Enter your application description and requirements..."
+                rows="8"
+            ></textarea>
+
+            <label for="requirements-file">
+                Or upload a requirements file
+            </label>
+
+            <input
+                type="file"
+                id="requirements-file"
+                accept=".txt,.md"
+            >
+
+            <p>Accepted files: TXT or MD. Maximum 64 KiB.</p>
+
+            <button id="generate-button">
+                Generate Application
+            </button>
+
+            <p id="error-message" role="alert"></p>
+        </section>
+
+        <!-- Task progress -->
+        <section class="card">
+            <h2>Generation Progress</h2>
+
+            <p id="task-status" aria-live="polite">
+                Waiting for requirements
+            </p>
+
+            <ol id="activity-log"></ol>
+        </section>
+
+        <!-- Test results -->
+        <section class="card">
+            <h2>Test Results</h2>
+
+            <div class="stats">
+                <div>
+                    <p>Total Tests</p>
+                    <h3 id="total-tests">—</h3>
+                </div>
+
+                <div>
+                    <p>Passed Tests</p>
+                    <h3 id="passed-tests">—</h3>
+                </div>
+
+                <div>
+                    <p>Pass Rate</p>
+                    <h3 id="pass-rate">—</h3>
+                </div>
+            </div>
+
+            <p id="delivery-status"></p>
+        </section>
+
+        <!-- Generated output -->
+        <section class="card">
+            <h2>Generated Results</h2>
+
+            <details>
+                <summary>Analyzed Requirements</summary>
+                <pre id="requirements-output"></pre>
+            </details>
+
+            <details>
+                <summary>Application Code</summary>
+                <pre id="code-output"></pre>
+            </details>
+
+            <details>
+                <summary>Generated Test Cases</summary>
+                <pre id="tests-output"></pre>
+            </details>
+
+            <details>
+                <summary>Execution Logs</summary>
+                <pre id="execution-output"></pre>
+            </details>
+
+            <details>
+                <summary>MCP Activity</summary>
+                <pre id="mcp-output"></pre>
+            </details>
+
+            <details>
+                <summary>Model Usage</summary>
+                <pre id="usage-output"></pre>
+            </details>
+
+            <button id="download-project" disabled>
+                Download Project ZIP
+            </button>
+
+            <button id="download-usage" disabled>
+                Download Usage JSON
+            </button>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>AI Coder | SWE 119 | Group 12</p>
+    </footer>
+
+</body>
+</html>

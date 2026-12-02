@@ -6,6 +6,7 @@ from io import BytesIO
 from pathlib import Path
 from uuid import UUID
 from zipfile import ZIP_DEFLATED, ZipFile
+from fastapi.staticfiles import StaticFiles # Person 1
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
@@ -156,8 +157,17 @@ def create_app(artifacts_dir: Path | None = None, settings: Settings | None = No
             content=buffer.getvalue(), media_type="application/zip",
             headers={"Content-Disposition": f'attachment; filename="{task_id}-project.zip"'},
         )
+    # Serve the AI Coder frontend
+    frontend_dir = Path(__file__).resolve().parent.parent / "frontend"
+
+    app.mount(
+        "/",
+        StaticFiles(directory=frontend_dir, html=True),
+        name="frontend"
+    )
 
     return app
 
 
 app = create_app(settings=Settings.from_env())
+    
