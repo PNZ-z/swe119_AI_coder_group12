@@ -1,11 +1,9 @@
-
+<!DOCTYPE html>
 <!-- Name: Danielle Ligasan
      Student ID: #49645243
      Person 1 - Interface and Delivery
      Purpose: User interface for the AI Coder system.
 -->
-
-<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -50,7 +48,14 @@
                 accept=".txt,.md"
             >
 
-            <p>Accepted files: TXT or MD. Maximum 64 KiB.</p>
+            <div id="selected-file" hidden>
+                <span id="selected-file-name"></span>
+                <button type="button" id="remove-file" class="secondary">
+                    Remove file
+                </button>
+            </div>
+
+            <p id="input-hint">Accepted files: TXT or MD. Maximum 64 KiB.</p>
 
             <button id="generate-button">
                 Generate Application
@@ -125,7 +130,13 @@
 
             <details>
                 <summary>Model Usage</summary>
-                <pre id="usage-output"></pre>
+                <div id="usage-report" class="usage-report">
+                    <p>Not available yet</p>
+                </div>
+                <details class="raw-usage">
+                    <summary>Raw usage JSON</summary>
+                    <pre id="usage-output"></pre>
+                </details>
             </details>
 
             <button id="download-project" disabled>

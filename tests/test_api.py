@@ -97,6 +97,16 @@ async def test_missing_and_malformed_task_ids(tmp_path):
         assert (await client.get("/tasks/not-a-uuid")).status_code == 422
 
 
+async def test_frontend_assets_require_revalidation(tmp_path):
+    """Browsers must not keep running an outdated UI script after an update."""
+    async with api_client(create_app(tmp_path)) as client:
+        for path in ("/", "/script.js", "/style.css"):
+            response = await client.get(path)
+            assert response.status_code == 200
+            assert response.headers["cache-control"] == "no-cache"
+            assert response.headers["etag"]
+
+
 async def test_busy_and_pending_results(tmp_path):
     """Return explicit conflicts while an accepted task occupies the slot."""
     app = create_app(tmp_path)

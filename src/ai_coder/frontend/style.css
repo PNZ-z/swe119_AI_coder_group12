@@ -103,6 +103,27 @@ input[type="file"] {
     border-radius: 8px;
 }
 
+textarea:disabled {
+    background-color: #f1f5f9;
+    color: #94a3b8;
+}
+
+#selected-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    padding: 10px 14px;
+    background-color: #eef2ff;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+}
+
+#selected-file[hidden] {
+    display: none;
+}
+
 /* Buttons */
 button {
     background-color: #4f46e5;
@@ -205,6 +226,65 @@ pre {
     font-size: 13px;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+/* Model usage report */
+.usage-report {
+    padding: 4px 16px 12px;
+    overflow-x: auto;
+}
+
+.usage-report h4 {
+    margin: 16px 0 8px;
+}
+
+.usage-report h5 {
+    margin: 12px 0 6px;
+    font-size: 14px;
+    color: #475569;
+}
+
+.usage-report table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.usage-report th,
+.usage-report td {
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.usage-report th {
+    background-color: #f8fafc;
+}
+
+.usage-note {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: #ecfdf5;
+}
+
+.card .usage-note.warning {
+    background-color: #fffbeb;
+    color: #92400e;
+}
+
+.raw-usage {
+    margin: 0 16px 12px;
+}
+
+button.secondary {
+    background-color: white;
+    color: #4f46e5;
+    border: 1px solid #c7d2fe;
+    padding: 6px 12px;
+}
+
+button.secondary:hover:not(:disabled) {
+    background-color: #e0e7ff;
 }
 
 /* Download buttons */

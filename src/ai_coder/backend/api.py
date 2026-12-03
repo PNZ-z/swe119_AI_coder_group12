@@ -29,6 +29,16 @@ def validation_text(value: str) -> str:
     return value.encode("utf-8", errors="replace").decode("utf-8")
 
 
+class FrontendFiles(StaticFiles):
+    """Serve the UI so browsers revalidate it and never run stale scripts."""
+
+    async def get_response(self, path: str, scope) -> Response:
+        """Add a revalidation header; ETags keep unchanged files cheap."""
+        response = await super().get_response(path, scope)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(artifacts_dir: Path | None = None, settings: Settings | None = None) -> FastAPI:
     """Build a demo, real MCP, or live Gemini host using injectable settings."""
     settings = settings or Settings()
@@ -162,7 +172,7 @@ def create_app(artifacts_dir: Path | None = None, settings: Settings | None = No
 
     app.mount(
         "/",
-        StaticFiles(directory=frontend_dir, html=True),
+        FrontendFiles(directory=frontend_dir, html=True),
         name="frontend"
     )
 
