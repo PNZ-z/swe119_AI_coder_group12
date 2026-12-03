@@ -19,9 +19,11 @@ from ai_coder.dev.reference_services import TEST_CODE, application_bundle
 from ai_coder.shared.config import Settings
 from ai_coder.shared.mcp_contracts import GenerateTestsRequest, RunTestsRequest, RunTestsResponse
 from ai_coder.shared.model_client import GeminiClient
+from ai_coder.shared.schemas import FileBundle
 from ai_coder.shared.usage import UsageLedger
 from ai_coder.testing.runner import run_in_container
-from ai_coder.testing.service import TestingAgent, create_app
+from ai_coder.testing import worker
+from ai_coder.testing.service import TestingAgent, clean_tests, create_app
 from ai_coder.testing.worker import execute_pytest
 
 FIXED_TESTS = {
@@ -98,19 +100,54 @@ def test_test_suite_syntax_failure_is_a_runner_error():
     assert result.error.report.exit_code == 2
 
 
-def test_worker_executes_async_fixtures_and_cases():
-    test_code = (
-        "import pytest\n\n"
-        "@pytest.fixture\n"
-        "async def value():\n"
-        "    return 3\n\n"
-        "async def test_with_async_fixture(value):\n"
-        "    assert value == 3\n"
-    )
-    result = execute_pytest(request_for(test_code=test_code))
+def test_worker_uses_the_target_python(monkeypatch):
+    """AI_CODER_TARGET_PYTHON selects the clean interpreter that runs pytest."""
+    monkeypatch.setenv("AI_CODER_TARGET_PYTHON", str(Path(sys.executable).with_name("no-such-python")))
+    result = execute_pytest(request_for())
+    assert result.status == "error"
+    assert result.error.code == "runner_error"
+    assert "launch pytest" in result.error.message
+
+
+def test_worker_exposes_only_its_plugins(monkeypatch):
+    """pytest sees the two plugins, not the ai_coder package or pytest-asyncio."""
+    monkeypatch.setenv("AI_CODER_TARGET_PYTHON", sys.executable)
+    seen = {}
+    real_run = worker.subprocess.run
+
+    def spy(command, **kwargs):
+        seen["command"], seen["env"] = command, kwargs["env"]
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(worker.subprocess, "run", spy)
+    result = execute_pytest(request_for(test_code=(
+        "import importlib.util\n"
+        "from app import create_app\n\n"
+        "def test_isolated():\n"
+        "    assert importlib.util.find_spec('ai_coder') is None\n"
+    )))
     assert result.status == "ok", result
     assert result.data.classification == "passed"
-    assert result.data.report.passed == 1
+    assert seen["command"][0] == sys.executable
+    assert "pytest_asyncio.plugin" not in seen["command"]
+    assert Path(seen["env"]["PYTHONPATH"]).name == "plugins"
+
+
+def test_application_import_error_is_repairable():
+    """A missing dependency imported by app.py goes to repair instead of failing the task."""
+    application = application_bundle(repaired=True)
+    application["files"][0]["content"] = "import not_installed_dependency\n" + application["files"][0]["content"]
+    result = execute_pytest(request_for(application=application))
+    assert result.status == "ok", result
+    assert result.data.classification == "application_failure"
+    assert result.data.report.exit_code == 2
+
+
+def test_test_suite_import_error_is_a_runner_error():
+    """A missing package imported only by the tests is not the application's fault."""
+    result = execute_pytest(request_for(test_code="import not_installed_pkg\n\ndef test_x():\n    pass\n"))
+    assert result.status == "error"
+    assert result.error.code == "runner_error"
 
 
 def test_timeout_returns_partial_report():
@@ -189,3 +226,47 @@ async def test_worker_request_and_reply_cross_the_process_boundary(monkeypatch):
 
     assert result.status == "ok", result
     assert result.data.report.passed == 10
+
+
+def generated_suite(extra="", *, asynchronous=False):
+    """Ten synchronous (or async) cases that import the app, plus optional extra lines."""
+    keyword = "async def" if asynchronous else "def"
+    cases = "".join(f"\n{keyword} test_case_{i}():\n    assert create_app\n" for i in range(10))
+    return {"files": [{"path": "tests/test_app.py", "content": extra + "from app import create_app\n" + cases}]}
+
+
+def test_clean_tests_rejects_async_tests():
+    """The clean stack has no pytest-asyncio, so async tests would never run."""
+    with pytest.raises(ValueError, match="async tests"):
+        clean_tests(FileBundle.model_validate(generated_suite(asynchronous=True)), 10)
+
+
+@pytest.mark.parametrize(("extra", "message"), [
+    ("import requests\n", "imports requests"),
+    ("import pytest_asyncio\n", "imports pytest_asyncio"),
+    ("from fastapi import UploadFile\n", "python-multipart"),
+])
+def test_clean_tests_rejects_packages_outside_the_stack(extra, message):
+    """Test files may only import the pinned stack, the stdlib, and the application."""
+    with pytest.raises(ValueError, match=message):
+        clean_tests(FileBundle.model_validate(generated_suite(extra)), 10)
+
+
+def test_clean_tests_allows_application_modules():
+    """Helper modules of the application are local imports, not foreign packages."""
+    application = FileBundle.model_validate({"files": [
+        {"path": "app.py", "content": "def create_app():\n    pass\n"},
+        {"path": "store.py", "content": "SEED = []\n"},
+    ]})
+    bundle = FileBundle.model_validate(generated_suite("import httpx\nfrom store import SEED\n"))
+    assert clean_tests(bundle, 10, application).files[0].path == "tests/test_app.py"
+
+
+def test_application_error_at_import_is_repairable():
+    """An app that raises while being imported (e.g. a wrong FastAPI argument) goes to repair."""
+    application = application_bundle(repaired=True)
+    application["files"][0]["content"] += "\nraise TypeError(\"FastAPI.get() got an unexpected keyword argument\")\n"
+    result = execute_pytest(request_for(application=application))
+    assert result.status == "ok", result
+    assert result.data.classification == "application_failure"
+    assert result.data.report.exit_code == 2

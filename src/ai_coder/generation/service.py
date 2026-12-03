@@ -19,6 +19,7 @@ from ai_coder.shared.model_client import GeminiClient
 from ai_coder.shared.prompts import build_tool_prompt
 from ai_coder.shared.schemas import FileBundle, OperationContext, OperationUsage, ProjectFile
 from ai_coder.shared.service_errors import ServiceError
+from ai_coder.shared.target_stack import check_imports, local_module_names, requirements_txt
 from ai_coder.shared.usage import UsageLedger
 
 logger = logging.getLogger(__name__)
@@ -26,14 +27,18 @@ logger = logging.getLogger(__name__)
 # Files the model must produce itself; the service cannot invent application logic.
 REQUIRED_MODEL_FILES = ("app.py", "index.html")
 
-# Dependencies and test entry point for the supported Python 3.14 demo stack.
-PROJECT_REQUIREMENTS = (
-    "fastapi>=0.115,<1\n"
-    "uvicorn>=0.30,<1\n"
-    "pydantic>=2.12,<3\n"
-    "httpx>=0.28,<1\n"
-    "pytest>=8,<10\n"
+# One normal attempt plus one retry with feedback when the files are unusable.
+MAX_ATTEMPTS = 2
+
+# The pinned dependencies need a recent Python; this is the version the tests run on.
+TESTED_PYTHON = "3.14"
+ENVIRONMENT_NOTE = (
+    f"\n\n## Environment\n\nTested with Python {TESTED_PYTHON}. The pinned versions in "
+    "requirements.txt may not install on much older Python versions.\n"
 )
+
+# Test entry point for the supported demo stack; requirements.txt comes from the
+# shared target stack.
 PROJECT_RUN_TESTS = (
     "import subprocess\nimport sys\n\n"
     "# Run the generated pytest suite and exit with pytest's status code.\n"
@@ -67,7 +72,8 @@ def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = N
     - For repair, start from the previous files so files the model omitted are kept.
     - Drop anything under tests/, because the testing agent owns that directory.
     - Require app.py with create_app and index.html.
-    - Supply the dependency file and test entry point for the supported stack.
+    - Reject imports outside the pinned target stack and FastAPI form/file helpers.
+    - Supply the dependency file, test entry point, and tested Python version.
     - Keep only mappings that point to files that actually exist.
     Raises ValueError when the bundle cannot form a runnable project.
     """
@@ -80,10 +86,14 @@ def clean_bundle(bundle: FileBundle, title: str, previous: FileBundle | None = N
         raise ValueError(f"Generated project is missing {', '.join(missing)}")
     if "def create_app" not in files["app.py"]:
         raise ValueError("app.py must define create_app()")
+    check_imports(files, local_module_names(files))
 
-    files["requirements.txt"] = PROJECT_REQUIREMENTS
+    files["requirements.txt"] = requirements_txt()
     files["run_tests.py"] = PROJECT_RUN_TESTS
-    files.setdefault("README.md", default_readme(title))
+    readme = files.get("README.md") or default_readme(title)
+    if f"Python {TESTED_PYTHON}" not in readme:
+        readme = readme.rstrip() + ENVIRONMENT_NOTE
+    files["README.md"] = readme
 
     mappings = [
         m.model_copy(update={"paths": [p for p in m.paths if p in files]})
@@ -113,26 +123,39 @@ class GenerationAgent:
         return await self._run("repair_code", request, previous=request.application)
 
     async def _run(self, tool: str, request, previous: FileBundle | None = None) -> FileResponse:
-        """Call Gemini once, clean the result, and wrap it in the MCP response envelope.
+        """Call Gemini, clean the result, and wrap it in the MCP response envelope.
 
+        When the files are unusable (see clean_bundle), Gemini is called once more with
+        the reason. Every call, including the rejected one, is reported in usage.
         Errors never escape as exceptions: they become a structured ToolError so the
         host keeps the task/operation IDs and the usage of any failed model call.
         """
         context = OperationContext(task_id=request.task_id, operation_id=request.operation_id)
+        prompt = build_tool_prompt(tool, request)
+        feedback = ""
+        result = None
         try:
-            bundle = await self.model_client.generate(
-                context, "generation", build_tool_prompt(tool, request), FileBundle,
-            )
-            data = clean_bundle(bundle, request.requirements.title, previous)
-            result = {"status": "ok", "data": data}
+            for attempt in range(1, MAX_ATTEMPTS + 1):
+                bundle = await self.model_client.generate(
+                    context, "generation", prompt + feedback, FileBundle,
+                )
+                try:
+                    data = clean_bundle(bundle, request.requirements.title, previous)
+                    result = {"status": "ok", "data": data}
+                    break
+                except ValueError as exc:
+                    # Model output parsed, but it is not a usable project.
+                    logger.warning("%s attempt %d rejected: %s", tool, attempt, exc)
+                    feedback = (
+                        f"\nYour previous answer was rejected: {exc}."
+                        "\nReturn the corrected, complete set of application files."
+                    )
+                    result = {"status": "error", "error": ToolError(
+                        code="model_error", message=f"Generated files are invalid: {exc}"[:400],
+                    )}
         except ServiceError as exc:
             # Gemini API failure or output that does not match the FileBundle schema.
             result = {"status": "error", "error": exc.error}
-        except ValueError as exc:
-            # Model output parsed, but it is not a usable project (see clean_bundle).
-            result = {"status": "error", "error": ToolError(
-                code="model_error", message=f"Generated files are invalid: {exc}"[:400],
-            )}
         except Exception:
             logger.exception("%s failed for task %s", tool, request.task_id)
             result = {"status": "error", "error": ToolError(

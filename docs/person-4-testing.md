@@ -6,6 +6,24 @@ The runner starts one disposable Docker container per request, runs the fixed
 test files with server-owned pytest settings, and returns counts, case IDs,
 logs, and repair diagnostics.
 
+## Clean target environment
+
+The worker image builds `/opt/target`, a venv with only the packages pinned in
+`src/ai_coder/shared/target-requirements.txt`, and sets
+`AI_CODER_TARGET_PYTHON=/opt/target/bin/python`. The worker runs pytest with that
+interpreter, so generated tests see the same packages as the delivered
+`requirements.txt`. Without the variable (local development), the worker falls
+back to its own interpreter.
+
+`PYTHONPATH` contains only a copy of the two standard-library-only plugins
+(`pytest_report` and `pytest_evidence`), not the `ai_coder` package. The worker
+does not load pytest-asyncio, so generated tests must be synchronous; the
+testing service rejects `async def test_*` and imports outside the pinned stack.
+An error during collection that is raised by application code (for example a
+missing package or a wrong FastAPI argument), or an `ImportError` from
+`import app`, is classified as `application_failure` so repair can remove the
+dependency.
+
 ## Fixture tests
 
 Run from the repository root after syncing the development dependencies.

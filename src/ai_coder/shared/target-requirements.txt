@@ -1,0 +1,10 @@
+# Peining Zhang, peiniz1@uci.edu
+# Single dependency list for generated projects: the testing worker's clean venv,
+# the delivered requirements.txt, and generation-time import checks all read it.
+# Versions match uv.lock. Only exact `name==version` pins are allowed.
+fastapi==0.165.0
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn==0.54.0
+httpx==0.28.1
+pytest==9.2.0

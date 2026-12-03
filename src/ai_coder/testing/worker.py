@@ -3,6 +3,7 @@
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,18 @@ from ai_coder.testing.runner import (
     LOG_LIMIT, MAX_WORKER_OUTPUT, WORKER_TIMEOUT, RunResult, decode_log, is_test_module, runner_failure,
 )
 
+# Standard-library-only pytest plugins, copied into the workspace so the clean target
+# interpreter can load them without seeing the rest of ai_coder.
+PLUGINS = {
+    "pytest_report": Path(__file__).resolve().parents[1] / "dev" / "pytest_report.py",
+    "pytest_evidence": Path(__file__).resolve().with_name("pytest_evidence.py"),
+}
+
+
+def target_python() -> str:
+    """Interpreter with only target-requirements.txt installed; local runs fall back to this one."""
+    return os.environ.get("AI_CODER_TARGET_PYTHON") or sys.executable
+
 
 def classify(report: TestRunReport, evidence: dict) -> RunResult:
     if report.exit_code == 0 and report.passed and not (report.skipped or report.failed or report.errored):
@@ -22,7 +35,9 @@ def classify(report: TestRunReport, evidence: dict) -> RunResult:
         classification = "inconclusive"
     elif report.failure_details and (
         (report.exit_code == 1 and evidence.get("case_failure"))
-        or (report.exit_code == 2 and evidence.get("application_syntax_error"))
+        or (report.exit_code == 2 and (
+            evidence.get("application_syntax_error") or evidence.get("application_import_error")
+        ))
     ):
         classification = "application_failure"
     else:
@@ -63,10 +78,11 @@ def execute_pytest(request: RunTestsRequest, *, timeout: float = WORKER_TIMEOUT)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_text(file.content, encoding="utf-8")
             config = root / "pytest.ini"
-            config.write_text(
-                "[pytest]\nasyncio_mode = auto\nasyncio_default_fixture_loop_scope = function\n",
-                encoding="utf-8",
-            )
+            config.write_text("[pytest]\n", encoding="utf-8")
+            plugins = root / "plugins"
+            plugins.mkdir()
+            for name, source in PLUGINS.items():
+                shutil.copyfile(source, plugins / f"{name}.py")
         except (OSError, UnicodeError):
             return runner_failure("runner_error", "Could not write the pytest workspace.")
 
@@ -78,7 +94,7 @@ def execute_pytest(request: RunTestsRequest, *, timeout: float = WORKER_TIMEOUT)
         }
         env.update(
             HOME=str(root), TMPDIR=str(root),
-            PYTHONPATH=str(Path(__file__).resolve().parents[2]),
+            PYTHONPATH=str(plugins),
             PYTHONIOENCODING="utf-8", PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
             AI_CODER_PYTEST_REPORT=str(report_path),
             AI_CODER_PYTEST_EVIDENCE=str(evidence_path),
@@ -91,10 +107,10 @@ def execute_pytest(request: RunTestsRequest, *, timeout: float = WORKER_TIMEOUT)
             with stdout_path.open("wb") as stdout, stderr_path.open("wb") as stderr:
                 completed = subprocess.run(
                     [
-                        sys.executable, "-B", "-m", "pytest", "-q", "-c", str(config),
+                        target_python(), "-B", "-m", "pytest", "-q", "-c", str(config),
                         "--rootdir", str(project), "--confcutdir", str(project / "tests"),
-                        "--import-mode=importlib", "-p", "no:cacheprovider", "-p", "pytest_asyncio.plugin",
-                        "-p", "ai_coder.dev.pytest_report", "-p", "ai_coder.testing.pytest_evidence",
+                        "--import-mode=importlib", "-p", "no:cacheprovider",
+                        *(arg for name in PLUGINS for arg in ("-p", name)),
                         *test_paths,
                     ],
                     cwd=project, env=env, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,

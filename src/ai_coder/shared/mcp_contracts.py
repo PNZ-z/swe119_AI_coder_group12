@@ -10,6 +10,7 @@ from ai_coder.shared.schemas import (
     FileBundle, ModelCall, OperationUsage, PartialTestRunReport,
     Requirements, Schema, TestRunReport, validate_file_tree,
 )
+from ai_coder.shared.target_stack import DEPENDENCIES
 
 
 class ToolIdentity(Schema):
@@ -28,6 +29,14 @@ class DemoSpec(Schema):
     entrypoint: Literal["app:app"] = "app:app"
     min_tests: Literal[10] = 10
     min_pass_rate: Literal[0.8] = 0.8
+    dependencies: dict[str, str] = Field(default_factory=lambda: dict(DEPENDENCIES))
+
+    @model_validator(mode="after")
+    def check_dependencies(self) -> Self:
+        """Keep every agent on the pinned dependency list in target-requirements.txt."""
+        if self.dependencies != DEPENDENCIES:
+            raise ValueError("dependencies must match the pinned target stack")
+        return self
 
 
 class ToolRequest(ToolIdentity):

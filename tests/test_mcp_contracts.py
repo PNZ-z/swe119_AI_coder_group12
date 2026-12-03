@@ -17,6 +17,7 @@ from ai_coder.shared.mcp_contracts import (
     OperationUsage,
     RunTestsData,
 )
+from ai_coder.shared.target_stack import DEPENDENCIES
 
 
 _DOC = Path(__file__).resolve().parents[1] / "docs" / "person-2-mcp-contract.md"
@@ -105,3 +106,23 @@ def test_demo_scope_and_delivery_thresholds_cannot_drift(override):
     """All agents receive the agreed small stack and minimum delivery thresholds."""
     with pytest.raises(ValidationError):
         DemoSpec.model_validate(override)
+
+
+def test_demo_spec_carries_the_pinned_dependencies():
+    """Every request names the dependency list the worker installs and delivery ships."""
+    spec = DemoSpec()
+    assert spec.dependencies == DEPENDENCIES
+    assert spec.dependencies["fastapi"] == "0.165.0"
+    assert DemoSpec.model_validate({"dependencies": dict(DEPENDENCIES)}) == spec
+    assert spec.model_dump(mode="json")["dependencies"]["pytest"] == "9.2.0"
+
+
+@pytest.mark.parametrize("dependencies", [
+    {**DEPENDENCIES, "python-multipart": "0.0.20"},
+    {**DEPENDENCIES, "fastapi": "0.115.0"},
+    {name: version for name, version in DEPENDENCIES.items() if name != "httpx"},
+])
+def test_demo_spec_dependencies_cannot_drift(dependencies):
+    """Adding, changing, or removing a package is rejected like any other spec change."""
+    with pytest.raises(ValidationError, match="dependencies"):
+        DemoSpec.model_validate({"dependencies": dependencies})

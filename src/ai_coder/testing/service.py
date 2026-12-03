@@ -23,6 +23,7 @@ from ai_coder.shared.model_client import GeminiClient
 from ai_coder.shared.prompts import build_tool_prompt
 from ai_coder.shared.schemas import FileBundle, OperationContext, OperationUsage, ProjectFile
 from ai_coder.shared.service_errors import ServiceError
+from ai_coder.shared.target_stack import check_imports, local_module_names
 from ai_coder.shared.usage import UsageLedger
 from ai_coder.testing.runner import TestRunner, run_in_container
 
@@ -74,11 +75,23 @@ def count_test_cases(source: str) -> int:
     return total
 
 
-def clean_tests(bundle: FileBundle, min_tests: int) -> FileBundle:
+def async_test_names(source: str) -> list[str]:
+    """Names of `async def test_*` functions and methods; the clean stack has no async plugin."""
+    return [
+        node.name for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.AsyncFunctionDef) and node.name.startswith("test")
+    ]
+
+
+def clean_tests(
+    bundle: FileBundle, min_tests: int, application: FileBundle | None = None,
+) -> FileBundle:
     """Normalize the model's suite into a usable fixed test bundle.
 
     - Keep only Python files under tests/ (the application owns everything else).
     - Every file must parse; the suite must import the app and reach min_tests cases.
+    - Tests are synchronous and import only the pinned stack, the standard library,
+      the application's modules, and the suite itself.
     - Keep only mappings that point to kept test files.
     Raises ValueError with a short reason that is also fed back to Gemini on retry.
     """
@@ -99,6 +112,14 @@ def clean_tests(bundle: FileBundle, min_tests: int) -> FileBundle:
         raise ValueError(f"Only {total} test cases were found; at least {min_tests} are required")
     if not any("from app import" in content or "import app" in content for content in files.values()):
         raise ValueError("Tests must import the application with `from app import create_app`")
+    for path, content in files.items():
+        if names := async_test_names(content):
+            raise ValueError(
+                f"{path} defines async tests ({', '.join(names[:3])}); write synchronous tests "
+                "with fastapi.testclient.TestClient"
+            )
+    app_paths = [f.path for f in application.files] if application else ["app.py"]
+    check_imports(files, local_module_names(app_paths) | local_module_names(files))
 
     mappings = [
         m.model_copy(update={"paths": [p for p in m.paths if p in files]})
@@ -137,7 +158,7 @@ class TestingAgent:
                     context, "testing", prompt + feedback, FileBundle,
                 )
                 try:
-                    data = clean_tests(bundle, request.spec.min_tests)
+                    data = clean_tests(bundle, request.spec.min_tests, request.application)
                     result = {"status": "ok", "data": data}
                     break
                 except ValueError as exc:

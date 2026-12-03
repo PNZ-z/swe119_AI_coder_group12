@@ -15,5 +15,8 @@ COPY scripts/smoke_testing.py ./scripts/
 
 FROM app AS testing
 COPY --from=docker.io/library/docker:29.10.1-cli /usr/local/bin/docker /usr/local/bin/docker
+# Clean venv with only the generated projects' pinned dependencies; the worker runs pytest here.
+RUN uv venv /opt/target --python /usr/local/bin/python --no-python-downloads  && uv pip install --python /opt/target/bin/python -r src/ai_coder/shared/target-requirements.txt
+ENV AI_CODER_TARGET_PYTHON=/opt/target/bin/python
 
 FROM app AS runtime

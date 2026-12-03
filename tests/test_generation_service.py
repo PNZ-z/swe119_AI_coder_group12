@@ -23,6 +23,7 @@ from ai_coder.shared.mcp_contracts import GenerateCodeRequest, RepairCodeRequest
 from ai_coder.shared.model_client import GeminiClient
 from ai_coder.shared.schemas import FileBundle, Requirements
 from ai_coder.shared.schemas import TestRunReport as RunReport  # alias so pytest does not try to collect it
+from ai_coder.shared.target_stack import requirements_txt
 from ai_coder.shared.usage import UsageLedger
 
 APP_PY = (
@@ -106,8 +107,10 @@ def test_clean_bundle_uses_python_314_dependencies_for_generation_and_repair():
     repaired = clean_bundle(bundle, "Demo", previous=generated)
     for result in (generated, repaired):
         requirements = next(file.content for file in result.files if file.path == "requirements.txt")
-        assert "pydantic>=2.12,<3" in requirements.splitlines()
+        assert requirements == requirements_txt()
+        assert "pydantic==2.14.4" in requirements.splitlines()
         assert "pydantic==2.6.4" not in requirements
+        assert "#" not in requirements  # no repository attribution in delivered files
 
 
 def test_clean_bundle_drops_files_under_tests():
@@ -170,12 +173,14 @@ async def test_generate_code_prompt_contains_requirements():
 
 
 async def test_generate_code_reports_invalid_project_as_model_error():
-    """A parsable reply without index.html becomes a structured model_error."""
-    agent, _ = make_agent([bundle_json({"app.py": APP_PY})])
+    """Two parsable replies without index.html become a structured model_error."""
+    agent, method = make_agent([bundle_json({"app.py": APP_PY})] * 2)
     response = await agent.generate_code(generate_request())
     assert response.result.status == "error"
     assert response.result.error.code == "model_error"
-    assert len(response.usage.calls) == 1  # the failed attempt is still counted
+    assert "index.html" in response.result.error.message
+    assert method.await_count == 2
+    assert len(response.usage.calls) == 2  # both rejected attempts are still counted
 
 
 async def test_generate_code_reports_schema_mismatch_with_usage():
@@ -245,3 +250,78 @@ def test_clean_bundle_drops_root_test_files_and_fixes_runner():
     files = {f.path: f.content for f in clean_bundle(bundle, "Demo").files}
     assert "test_app.py" not in files and "conftest.py" not in files
     assert "'tests'" in files["run_tests.py"] and "custom runner" not in files["run_tests.py"]
+
+
+# ---------- pinned target stack ----------
+
+def test_clean_bundle_rejects_unknown_package():
+    """An import outside the pinned stack is named together with its file."""
+    bundle = FileBundle(files=[
+        {"path": "app.py", "content": "import requests\n" + APP_PY},
+        {"path": "index.html", "content": "<h1>Hi</h1>"},
+    ])
+    with pytest.raises(ValueError, match="app.py imports requests"):
+        clean_bundle(bundle, "Demo")
+
+
+@pytest.mark.parametrize("source", [
+    "from fastapi import FastAPI, Form\n",
+    "from fastapi import UploadFile\n",
+    "import fastapi\nx = fastapi.File\n",
+])
+def test_clean_bundle_rejects_multipart_helpers(source):
+    """Form/File/UploadFile need python-multipart, which the delivered stack lacks."""
+    bundle = FileBundle(files=[
+        {"path": "app.py", "content": source + APP_PY},
+        {"path": "index.html", "content": "<h1>Hi</h1>"},
+    ])
+    with pytest.raises(ValueError, match="python-multipart"):
+        clean_bundle(bundle, "Demo")
+
+
+def test_clean_bundle_allows_stdlib_and_local_modules():
+    """Standard-library imports and the project's own modules are not foreign."""
+    bundle = FileBundle(files=[
+        {"path": "app.py", "content": "import json\nfrom store import seed\nfrom pathlib import Path\n" + APP_PY},
+        {"path": "store.py", "content": "from pydantic import BaseModel\nseed = []\n"},
+        {"path": "index.html", "content": "<h1>Hi</h1>"},
+    ])
+    files = {f.path: f.content for f in clean_bundle(bundle, "Demo").files}
+    assert "store.py" in files
+    assert "Python 3.14" in files["README.md"]
+
+
+async def test_generate_code_retries_with_feedback_after_rejection():
+    """The first reply uses an unknown package; the second, fixed reply is accepted."""
+    bad = bundle_json({"app.py": "import sqlalchemy\n" + APP_PY, "index.html": "<p>x</p>"})
+    good = bundle_json({"app.py": APP_PY, "index.html": "<p>x</p>"})
+    agent, method = make_agent([bad, good], tokens=40)
+    response = await agent.generate_code(generate_request())
+
+    assert response.result.status == "ok"
+    assert method.await_count == 2
+    retry_prompt = method.await_args.kwargs["contents"]
+    assert "rejected: app.py imports sqlalchemy" in retry_prompt
+    assert [c.total_tokens for c in response.usage.calls] == [40, 40]
+
+
+async def test_generate_code_fails_after_two_rejections():
+    """Both replies use Form, so the tool returns model_error naming the cause."""
+    bad = bundle_json({"app.py": "from fastapi import Form\n" + APP_PY, "index.html": "<p>x</p>"})
+    agent, method = make_agent([bad, bad])
+    response = await agent.generate_code(generate_request())
+
+    assert response.result.status == "error"
+    assert response.result.error.code == "model_error"
+    assert "Form" in response.result.error.message
+    assert method.await_count == 2
+    assert len(response.usage.calls) == 2
+
+
+async def test_generate_code_prompt_lists_pinned_packages():
+    """The prompt is built from the same pinned list that tests run with."""
+    agent, method = make_agent([bundle_json({"app.py": APP_PY, "index.html": "<p>x</p>"})])
+    await agent.generate_code(generate_request())
+    prompt = method.await_args.kwargs["contents"]
+    assert "fastapi 0.165.0" in prompt and "UploadFile" in prompt
+    assert "Do not write requirements.txt or run_tests.py" in prompt

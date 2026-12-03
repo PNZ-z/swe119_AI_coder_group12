@@ -5,7 +5,8 @@ Person 2 owns the host and shared contract. Person 3 serves `generate_code` and 
 ## Shared Demo Scope
 
 - Generate one core business workflow using Python, FastAPI, one HTML page, minimal CSS and JavaScript, and in-memory seeded data. Record simulations and state reset after restart in the requirements assumptions.
-- Every request carries a `spec` with `framework: fastapi`, `frontend: single_html`, `storage: memory`, `entrypoint: app:app`, `min_tests: 10`, and `min_pass_rate: 0.8`. The shared model supplies these fixed defaults when omitted.
+- Every request carries a `spec` with `framework: fastapi`, `frontend: single_html`, `storage: memory`, `entrypoint: app:app`, `min_tests: 10`, and `min_pass_rate: 0.8`. It also carries `dependencies`, the pinned packages from `src/ai_coder/shared/target-requirements.txt` (for example `"fastapi": "0.165.0"`). The shared model supplies these fixed defaults when omitted and rejects any other value.
+- `target-requirements.txt` is the single dependency list for generated projects. The testing worker installs it in a clean venv, the generation service writes it as the delivered `requirements.txt`, and both services reject generated imports outside it (plus the standard library and the project's own modules). FastAPI `Form`, `File`, and `UploadFile` are rejected because they need `python-multipart`. Generated tests must be synchronous.
 - Return `app.py` with `create_app()` and a module-level `app`, `index.html`, `requirements.txt`, `README.md`, and `run_tests.py`. The testing service owns `tests/` and creates at least ten meaningful cases using pytest and HTTPX. Include page availability, the core workflow, invalid inputs, and edge cases.
 - Reuse `shared/prompts.py` across model-calling agents. Requirements analysis uses `DEMO_SCOPE`, and Persons 3 and 4 can call `build_tool_prompt(tool, request)` for generation, repair, and test generation. `run_tests` executes the fixed tests directly.
 - The host retains the actual delivery gate of at least ten cases and at least 80% passing, with a maximum of two repair attempts.
@@ -25,7 +26,7 @@ Person 2 owns the host and shared contract. Person 3 serves `generate_code` and 
 | `run_tests` reply | Meaning | Host action |
 | --- | --- | --- |
 | `ok` / `passed` | At least one case ran and all passed | Finish and calculate the delivery grade |
-| `ok` / `application_failure` | Exit code `1` or `2` with details attributable to application code | Repair if the task has attempts left |
+| `ok` / `application_failure` | Exit code `1` or `2` with details attributable to application code, including an application syntax error or an error raised by application code while the tests import it (such as a missing dependency or a wrong FastAPI argument) | Repair if the task has attempts left |
 | `ok` / `inconclusive` | Insufficient evidence, such as skipped cases or no collected tests | Report the observed result |
 | `error` / `runner_error` or `timeout` | Execution service could not complete the run | Fail the task and preserve any partial runner report |
 
