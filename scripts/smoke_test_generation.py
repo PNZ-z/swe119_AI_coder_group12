@@ -9,8 +9,9 @@ Steps:
 4. Print test count, pass rate, whether the 10-test / 80% gate is met, failing
    tests, and the per-model usage report.
 
-This stands in for run_tests until the isolated runner is ready. It executes
-model-generated code locally, the same as running the generated project.
+It runs pytest locally rather than through the Docker runner, so it checks the
+generated tests quickly during development. It executes model-generated code
+on this machine, the same as running the generated project.
 
 Run from the repository root:
     uv run python scripts/smoke_test_generation.py
