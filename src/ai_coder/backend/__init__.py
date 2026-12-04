@@ -1,2 +1,2 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Task API, orchestration, and local persistence."""

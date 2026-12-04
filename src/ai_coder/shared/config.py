@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Minimal local configuration for demo, MCP smoke, and live development."""
 
 import os

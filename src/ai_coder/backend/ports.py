@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Service boundaries; real MCP adapters can implement these interfaces later."""
 
 from typing import Protocol

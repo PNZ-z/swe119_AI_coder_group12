@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Minimal demo API: submit, poll, and inspect persisted task results."""
 
 from contextlib import asynccontextmanager

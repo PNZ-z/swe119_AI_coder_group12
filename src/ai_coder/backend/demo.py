@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Deterministic fixtures for frontend development; no model or MCP calls."""
 
 from ai_coder.shared.schemas import (

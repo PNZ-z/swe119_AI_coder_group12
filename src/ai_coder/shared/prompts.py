@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Shared scope and model prompts for minimal browser demos."""
 
 from ai_coder.shared.target_stack import allowed_packages_text

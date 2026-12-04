@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Submit QuickDelivery to the running host and collect its delivery artifacts."""
 
 import argparse

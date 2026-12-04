@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Operation usage collection shared by model clients and the MCP host."""
 
 from uuid import UUID

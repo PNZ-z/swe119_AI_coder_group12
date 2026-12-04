@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 # Single dependency list for generated projects: the testing worker's clean venv,
 # the delivered requirements.txt, and generation-time import checks all read it.
 # Versions match uv.lock. Only exact `name==version` pins are allowed.

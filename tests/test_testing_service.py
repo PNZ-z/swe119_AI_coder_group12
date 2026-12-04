@@ -1,5 +1,7 @@
 # Jerrick Aguilar, Student ID: 66335000 (testing service tests)
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
+"""Tests for the testing service: pytest classification, suite cleaning, and the MCP/worker boundary."""
+
 import asyncio
 import os
 import sys
@@ -41,6 +43,7 @@ REQUIREMENTS = {
 
 
 def request_for(repaired=True, *, application=None, test_code=TEST_CODE):
+    """Build a RunTestsRequest from the reference bundle, letting a test override the app or tests."""
     return RunTestsRequest(
         task_id=uuid4(),
         operation_id=uuid4(),
@@ -55,6 +58,7 @@ async def local_fixture_runner(request):
 
 
 async def test_run_tests_keeps_case_ids_across_repair():
+    """A broken app fails some cases, its repair passes all, and case IDs stay stable across both."""
     agent = TestingAgent(model_client=None, ledger=UsageLedger(), runner=local_fixture_runner)
     broken = await agent.run_tests(request_for(repaired=False))
     repaired = await agent.run_tests(request_for())
@@ -77,6 +81,7 @@ async def test_run_tests_keeps_case_ids_across_repair():
     ("import pytest\ndef test_skip():\n    pytest.skip('fixture')\n", 0, 1),
 ])
 def test_insufficient_results_are_inconclusive(source, exit_code, skipped):
+    """No collected cases or an all-skipped run yields an inconclusive classification, not a failure."""
     result = execute_pytest(request_for(test_code=source))
     assert result.status == "ok", result
     assert result.data.classification == "inconclusive"
@@ -85,6 +90,7 @@ def test_insufficient_results_are_inconclusive(source, exit_code, skipped):
 
 
 def test_generated_app_syntax_failure_is_repairable():
+    """A syntax error in the generated app is an application_failure, so it routes to repair."""
     result = execute_pytest(request_for(
         application={"files": [{"path": "app.py", "content": "def create_app(:\n"}]},
     ))
@@ -94,6 +100,7 @@ def test_generated_app_syntax_failure_is_repairable():
 
 
 def test_test_suite_syntax_failure_is_a_runner_error():
+    """A syntax error in the test suite itself is the runner's fault, not the application's."""
     result = execute_pytest(request_for(test_code="def test_syntax(:\n"))
     assert result.status == "error"
     assert result.error.code == "runner_error"
@@ -116,6 +123,7 @@ def test_worker_exposes_only_its_plugins(monkeypatch):
     real_run = worker.subprocess.run
 
     def spy(command, **kwargs):
+        """Record the pytest command and env, then delegate to the real subprocess.run."""
         seen["command"], seen["env"] = command, kwargs["env"]
         return real_run(command, **kwargs)
 
@@ -151,6 +159,7 @@ def test_test_suite_import_error_is_a_runner_error():
 
 
 def test_timeout_returns_partial_report():
+    """A test that overruns the deadline returns a timeout error with a report lacking an exit code."""
     result = execute_pytest(request_for(test_code=(
         "from time import sleep\ndef test_slow():\n    sleep(5)\n"
     )), timeout=0.1)
@@ -160,6 +169,7 @@ def test_timeout_returns_partial_report():
 
 
 async def test_generate_tests_retries_invalid_suite_and_keeps_mappings():
+    """An invalid generated suite triggers a retry whose prompt cites the syntax error and line."""
     invalid = {"files": [{
         "path": "tests/test_app.py",
         "content": "import pytest\n\n@pytest.fixture\npy_client():\n    pass\n",
@@ -189,6 +199,7 @@ async def test_generate_tests_retries_invalid_suite_and_keeps_mappings():
 
 
 async def test_testing_response_over_mcp():
+    """The service exposes generate_tests and run_tests over MCP and returns a valid run response."""
     app = create_app(
         model_client=SimpleNamespace(ledger=UsageLedger()), runner=local_fixture_runner,
     )
@@ -209,9 +220,11 @@ async def test_testing_response_over_mcp():
 
 
 async def test_worker_request_and_reply_cross_the_process_boundary(monkeypatch):
+    """run_in_container serializes a request to a worker process and parses its reply back."""
     start_process = asyncio.create_subprocess_exec
 
     async def fake_docker(*command, **kwargs):
+        """Stand in for `docker run`, asserting the hardening flags and launching the worker locally."""
         assert command[:2] == ("docker", "run")
         assert "--network=none" in command
         assert "--read-only" in command

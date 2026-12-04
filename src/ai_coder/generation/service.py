@@ -1,5 +1,5 @@
 # Nicole Ying, Student ID: 48093978
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Generation agent: an MCP server that exposes generate_code and repair_code.
 
 The host (backend/mcp_client.py) calls these tools over Streamable HTTP. Each tool

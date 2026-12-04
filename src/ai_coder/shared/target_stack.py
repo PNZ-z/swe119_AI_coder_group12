@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Dependency stack that every generated project is built, tested, and delivered with.
 
 The pinned list lives in target-requirements.txt (plain text, so the Dockerfile can

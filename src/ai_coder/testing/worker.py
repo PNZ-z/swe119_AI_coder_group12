@@ -29,6 +29,11 @@ def target_python() -> str:
 
 
 def classify(report: TestRunReport, evidence: dict) -> RunResult:
+    """Turn a pytest run and its evidence into pass/inconclusive/application_failure.
+
+    Failures only count as the application's when the recorded evidence attributes
+    them to app source; anything else is reported as a runner_error.
+    """
     if report.exit_code == 0 and report.passed and not (report.skipped or report.failed or report.errored):
         classification = "passed"
     elif report.exit_code in {0, 5}:
@@ -48,11 +53,13 @@ def classify(report: TestRunReport, evidence: dict) -> RunResult:
 
 
 def read_log(path: Path) -> str:
+    """Read a capped slice of a log file and decode it with the shared truncation rule."""
     with path.open("rb") as stream:
         return decode_log(stream.read(LOG_LIMIT + 1))
 
 
 def read_report(path: Path) -> dict:
+    """Load a JSON-object report written by a plugin, rejecting oversized or non-object data."""
     with path.open("rb") as stream:
         data = stream.read(MAX_WORKER_OUTPUT + 1)
     if len(data) > MAX_WORKER_OUTPUT:
@@ -139,6 +146,7 @@ def execute_pytest(request: RunTestsRequest, *, timeout: float = WORKER_TIMEOUT)
 
 
 def main() -> None:
+    """Worker entry point: read one request from stdin, run pytest, print the response as JSON."""
     request = RunTestsRequest.model_validate_json(sys.stdin.buffer.read())
     response = RunTestsResponse(
         task_id=request.task_id, operation_id=request.operation_id,

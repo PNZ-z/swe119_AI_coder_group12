@@ -1,5 +1,5 @@
 # Jerrick Aguilar, Student ID: 66335000 (testing MCP smoke check)
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Exercise a running testing service over Streamable HTTP."""
 
 import argparse

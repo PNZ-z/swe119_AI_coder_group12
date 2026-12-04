@@ -1,6 +1,6 @@
 # Nicole Ying, Student ID: 48093978 (service skeleton and generate_tests)
 # Jerrick Aguilar, Student ID: 66335000 (MCP test execution)
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Testing agent: an MCP server that exposes generate_tests and run_tests.
 
 generate_tests asks Gemini for a pytest suite for the generated application,

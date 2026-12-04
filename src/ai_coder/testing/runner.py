@@ -25,15 +25,18 @@ MAX_WORKER_OUTPUT = 1_048_576
 
 
 def is_test_module(path: str) -> bool:
+    """True for pytest test modules (test_*.py or *_test.py), by filename alone."""
     name = PurePosixPath(path).name
     return name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
 
 
 def runner_failure(code, message, report=None) -> ToolFailure:
+    """Wrap a runner error code, message and optional partial report in a ToolFailure."""
     return ToolFailure(status="error", error=ToolError(code=code, message=message, report=report))
 
 
 def decode_log(data: bytes) -> str:
+    """Decode captured bytes to text, truncating past LOG_LIMIT with a visible marker."""
     suffix = "\n[output truncated]" if len(data) > LOG_LIMIT else ""
     return data[:LOG_LIMIT].decode("utf-8", errors="replace") + suffix
 
@@ -47,6 +50,7 @@ async def capture(stream, limit: int, chunks: bytearray) -> None:
 
 
 async def send_request(stream, request: RunTestsRequest) -> None:
+    """Send the request as JSON to the worker's stdin, then close it; ignore a dead pipe."""
     try:
         stream.write(request.model_dump_json().encode("utf-8"))
         await stream.drain()

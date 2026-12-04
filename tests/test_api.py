@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Exercise the frontend API and persistence without keys or external services."""
 
 from contextlib import asynccontextmanager

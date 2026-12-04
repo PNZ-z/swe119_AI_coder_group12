@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Controlled pytest plugin for the trusted reference project."""
 
 import json

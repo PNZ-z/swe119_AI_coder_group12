@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Exercise the actual installed SDK against local independent HTTP services."""
 
 from uuid import uuid4

@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Real local MCP smoke test using two temporary HTTP service processes."""
 
 import asyncio

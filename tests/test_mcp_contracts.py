@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Check the published examples and reject ambiguous MCP results."""
 
 import json

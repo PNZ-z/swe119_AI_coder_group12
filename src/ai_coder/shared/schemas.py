@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Transport-independent contracts for the first workflow iteration."""
 
 from datetime import UTC, datetime

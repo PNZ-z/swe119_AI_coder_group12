@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Shared Gemini structured-output client with per-attempt usage accounting."""
 
 from uuid import uuid4

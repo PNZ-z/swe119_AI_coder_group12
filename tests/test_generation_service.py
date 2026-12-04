@@ -1,5 +1,5 @@
 # Nicole Ying, Student ID: 48093978
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Unit tests for the generation agent; Gemini is replaced by a fake SDK.
 
 The real GeminiClient wraps the fake SDK, so usage tracking goes through the
@@ -98,6 +98,7 @@ def test_clean_bundle_fills_missing_boilerplate():
 
 
 def test_clean_bundle_uses_python_314_dependencies_for_generation_and_repair():
+    """Both fresh generation and repair pin the Python 3.14 stack, overriding model-chosen versions."""
     bundle = FileBundle(files=[
         {"path": "app.py", "content": APP_PY},
         {"path": "index.html", "content": "<h1>Hi</h1>"},

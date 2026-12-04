@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Version 1 argument and structured result models for the four MCP tools."""
 
 from typing import Annotated, Literal, Self

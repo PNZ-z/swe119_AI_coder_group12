@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Check that the shared prompts keep user-named features such as payment."""
 
 from ai_coder.shared.prompts import DEMO_SCOPE, REQUIREMENTS_INSTRUCTIONS

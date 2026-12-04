@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Verify orchestration behavior using controlled service adapters."""
 
 from asyncio import CancelledError

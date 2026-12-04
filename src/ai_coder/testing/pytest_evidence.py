@@ -51,4 +51,5 @@ def pytest_exception_interact(node, call, report):
 
 
 def pytest_sessionfinish(session, exitstatus):
+    """Persist the collected evidence as JSON for the worker to read after the run."""
     Path(os.environ["AI_CODER_PYTEST_EVIDENCE"]).write_text(json.dumps(_evidence), encoding="utf-8")

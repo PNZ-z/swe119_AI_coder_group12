@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Small SDK server factory used by development services and team integrations."""
 
 from contextlib import asynccontextmanager

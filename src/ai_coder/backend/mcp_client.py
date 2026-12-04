@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Streamable HTTP adapters for the two course MCP services."""
 
 import asyncio

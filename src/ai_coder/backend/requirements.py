@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Requirements analysis using the shared Gemini client."""
 
 from pydantic import BaseModel, Field

@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Verify model usage accounting and requirements without provider credentials."""
 
 import json

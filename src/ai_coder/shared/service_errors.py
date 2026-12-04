@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Structured tool failures surfaced by service adapters."""
 
 from ai_coder.shared.mcp_contracts import ToolError

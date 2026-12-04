@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Local reference MCP services with fixed code and actual pytest execution.
 
 The runner executes only the known smoke fixture. Person 4 owns the eventual

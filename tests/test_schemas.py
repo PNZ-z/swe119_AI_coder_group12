@@ -1,4 +1,4 @@
-# Peining Zhang, peiniz1@uci.edu
+# Peining Zhang, 20236558
 """Check input boundaries and grading semantics before service integration."""
 
 import pytest
