@@ -71,6 +71,8 @@ See [Features & Team Responsibilities](docs/README.md) for scope and the four-pe
 
 ### Start the three-service demo with Docker
 
+> For developers. Without a `.env` file, these steps use the reference agents. To run the real system, follow the Quick start above.
+
 Start Docker Desktop (or an equivalent Docker engine with Compose) and run from the repository root:
 
 ```sh
@@ -128,6 +130,6 @@ With Compose already running, set `COMPOSE_AI_CODER_MODE=live` and point `GENERA
 uv run python scripts/smoke_quickdelivery.py
 ```
 
-It submits the QuickDelivery description to the host at `http://127.0.0.1:8080`. Use `--base-url` if the host port differs. Results go to `artifacts/quickdelivery/<task_id>/` as `task.json`, `summary.json`, and any available `project.zip` and `usage.json`. Exit code `0` means live acceptance passed, `1` means the terminal task did not meet acceptance, and `2` means the client could not finish the check. The current testing service returns a placeholder error at `run_tests`, so a partial ZIP may be available before final acceptance is possible.
+It submits the QuickDelivery description to the host at `http://127.0.0.1:8080`. Use `--base-url` if the host port differs. Results go to `artifacts/quickdelivery/<task_id>/` as `task.json`, `summary.json`, and any available `project.zip` and `usage.json`. Exit code `0` means live acceptance passed, `1` means the terminal task did not meet acceptance, and `2` means the client could not finish the check.
 
 See [MCP Tool Contract](docs/person-2-mcp-contract.md) for service interfaces and [Development Environment](docs/development-setup.md) for uv setup.
