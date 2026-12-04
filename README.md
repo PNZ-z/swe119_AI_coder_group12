@@ -4,31 +4,65 @@ SWE119 final project: a multi-agent system that turns requirements into runnable
 
 # Quick start (instructions for TAs)
 
-## env setup
-copy and paste the .env.example file into '.env' file
-- change AI_CODER_MODE to live
-- set GEMINI_API_KEY and GEMINI_MODEL (our demo uses gemini-3.5-flash-lite)
+## 1. Set up `.env`
 
-## run
-start docker desktop and run from the repo root:
+Copy `.env.example` to `.env` in the repository root and set `GEMINI_API_KEY` to your own Gemini API key. The other values are already set for the demo:
+
+- `COMPOSE_AI_CODER_MODE=live` runs requirements analysis with Gemini.
+- `GENERATION_ASGI_FACTORY` and `TESTING_ASGI_FACTORY` point to our generation and testing agents.
+- `GEMINI_MODEL=gemini-3.5-flash-lite` is the model we used in our demo.
+
+## 2. Start the system
+
+Start Docker Desktop, then run from the repository root:
+
 ```sh
 docker compose up --build --wait
 ```
-- then open http://localhost:8080/ to use the web GUI
-- paste the requirement, could be found below:
+
+The first build takes a few minutes. When all three containers (host, generation, testing) are healthy, open <http://localhost:8080/>. The header should show **LIVE Mode**.
+
+## 3. Generate the application
+
+Paste this into the requirements box (or upload it as a .txt file) and click **Generate Application**:
+
 ```
 QuickDelivery is a Restaurants&Delivery software application that focuses on providing fast and efficient delivery services for users. It allows users to easily browse through a curated selection of popular dishes from local restaurants and place orders for delivery. Users can track the progress of their orders in real-time and benefit from seamless payment options.
 ```
-- click on `[Generate Application]`
-- if everything works, then scroll to the bottom and click `[Download Project ZIP]`
-- unzip the zip file and run the following commands from the **project**!! file
+
+A run usually takes under a minute. The page shows each step, the test results, the MCP calls, and the model usage. If a run fails with a Gemini error such as HTTP 503 (high demand), click **Generate Application** again.
+
+## 4. Run the generated project
+
+Click **Download Project ZIP** and **Download Usage JSON**. Unzip the project and run these commands from the `project` folder.
+
+macOS / Linux:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python run_tests.py
+.venv/bin/python -m uvicorn app:app --port 8090
 ```
+
+Windows (PowerShell):
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe run_tests.py
 .\.venv\Scripts\python.exe -m uvicorn app:app --port 8090
 ```
-- then go to http://localhost:8090/ to see the generated app
 
+`run_tests.py` runs the generated tests. Then open <http://localhost:8090/> to use the generated app.
+
+The generated project's `requirements.txt` pins recent package versions, so use Python 3.14 (the version we tested with).
+
+## 5. Stop the system
+
+```sh
+docker compose down
+```
 
 
 # README
